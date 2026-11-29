@@ -11,12 +11,11 @@
 import * as SubjectServices from "./subject.service.js";
 
 async function getSubjects(req, res, next) {
-  const user = req.user;
   try {
     const data = await SubjectServices.getUserSubjects(req.user.id);
     return res
       .status(200)
-      .json({ success: true, message: "Current subjects is fetched", data });
+      .json({ success: true, message: "Your available subjects", data });
   } catch (error) {
     return next(error);
   }

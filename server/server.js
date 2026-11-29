@@ -11,6 +11,7 @@ import arcjetMiddleware from "./middleware/arcjet.middleware.js";
 import authorize from "./middleware/auth.middleware.js";
 import subjectRouter from "./modules/subjects/subject.routes.js";
 import cookieParser from "cookie-parser";
+import assignmentRouter from "./modules/assignments/assignment.routes.js";
 
 const app = express();
 
@@ -48,7 +49,8 @@ app.use("/api/v1/users/", userRouter);
 
 app.use("/api/v1/subjects/", subjectRouter);
 
-app.get("/assignments", authorize, assignmentController.getAll);
+app.use("/api/v1/assignments/", assignmentRouter);
+
 app.get("/", (req, res) => {
   res.status(200).send("Welcome to Backend Dev").json({data: 'Welcome Page!'})
 });
@@ -57,7 +59,7 @@ app.get("/", (req, res) => {
 app.use(errorMiddleware);
 
 app.listen(process.env.PORT || 3000, function () {
-  console.log(`Server is running on http://localhost:${process.env.PORT || 3000} 🚀`);
+  console.log(`Server is running on http://localhost:${process.env.PORT || 3000} 🚀\n`);
 });
 
 /*

@@ -60,7 +60,6 @@ async function validateInput(userId, title, instructor) {
 // Create subject
 async function addAssignment(input) {
   const { user, title, instructor } = input;
-
   try {
     const data = await validateInput(user, title, instructor);
     return SubjectRepository.create(data.userId, data.title, data.instructor);

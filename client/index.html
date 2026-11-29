@@ -51,94 +51,90 @@
 
         <main class="dashboard-container" id="main-content">
             <section class="dashboard-view" data-view="dashboard" aria-label="Dashboard" tabindex="-1">
-            <div class="dashboard-header">
-                <div class="dashboard-text hvr-wobble-top">
-                    <h1>Dashboard</h1>
-                </div>
-                <div class="add-buttons">
-                    <div class="add-subject hvr-wobble-top">
-                        <img src="./images/bluePlus.svg" alt="Blueplus.svg" />
-                        <p>Add Subject</p>
+                <div class="dashboard-header">
+                    <div class="dashboard-text hvr-wobble-top">
+                        <h1>Dashboard</h1>
                     </div>
-
-                    <div class="add-assignment hvr-wobble-top">
-                        <img src="./images/whitePlus.svg" alt="whitePlus.svg" />
-                        <p>Add Assignment</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="stats">
-                <div>
-                    <p>Total Tasks</p>
-                    <p id="total-task">0</p>
-                </div>
-                <div>
-                    <p>Pending</p>
-                    <p id="pending-task">0</p>
-                </div>
-                <div>
-                    <p>In Progress</p>
-                    <p>0</p>
-                </div>
-                <div>
-                    <p>Completed</p>
-                    <p>0</p>
-                </div>
-            </div>
-
-            <div class="status-assignment-container">
-                <div class="view-All">
-                    <p class="hvr-bob">View All</p>
-                </div>
-
-                <!-- sample added assignment data  -->
-                <div class="sample-data">
-                    <div class="info-status">
-                        <div class="sub-img-tAss-ins-due">
-                            <img src="./images/drVegapunk.jpeg" alt="drVegapunk">
-                            <div>
-                                <h5 class="subject-title-assignment" id="s-ta">Physics & Theoretical Science -
-                                    Mass-energy equivalence (E = mc&#178;)</h5>
-                                <p class="instructor" id="instructor">Albert Einstein</p>
-                                <p class="due-date" id="d-date"><span>Due date: </span>Nov 3, 2026</p>
-                            </div>
+                    <div class="add-buttons">
+                        <div class="add-subject hvr-wobble-top">
+                            <img src="./images/bluePlus.svg" alt="Blueplus.svg" />
+                            <p>Add Subject</p>
                         </div>
-                        <div class="logo-status">
-                            <div class="status-effect">
-                                <div class="sleep-animation">
-                                    <div class="z z-1">Z</div>
-                                    <div class="z z-2">Z</div>
-                                    <div class="z z-3">Z</div>
-                                    <div class="z z-4">Z</div>
+
+                        <div class="add-assignment hvr-wobble-top">
+                            <img src="./images/whitePlus.svg" alt="whitePlus.svg" />
+                            <p>Add Assignment</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats">
+                    <div>
+                        <p>Total Tasks</p>
+                        <p id="total-task">0</p>
+                    </div>
+                    <div>
+                        <p>Pending</p>
+                        <p id="pending-task">0</p>
+                    </div>
+                    <div>
+                        <p>In Progress</p>
+                        <p>0</p>
+                    </div>
+                    <div>
+                        <p>Completed</p>
+                        <p>0</p>
+                    </div>
+                </div>
+
+                <div class="status-assignment-container">
+                    <div class="view-All">
+                        <p class="hvr-bob">View All</p>
+                    </div>
+
+                    <!-- sample added assignment data  -->
+                    <div class="sample-data">
+                        <div class="info-status">
+                            <div class="sub-img-tAss-ins-due">
+                                <img src="./images/drVegapunk.jpeg" alt="drVegapunk">
+                                <div>
+                                    <h5 class="subject-title-assignment" id="s-ta">Physics & Theoretical Science -
+                                        Mass-energy equivalence (E = mc&#178;)</h5>
+                                    <p class="instructor" id="instructor">Albert Einstein</p>
+                                    <p class="due-date" id="d-date"><span>Due date: </span>Nov 3, 2026</p>
                                 </div>
                             </div>
-                            <div class="clock-icon-pending">
-                                <img src="./images/pending-icon.svg" alt="pending-icon">
-                                <p>
-                                    <b> Pending</b>
-                                </p>
+                            <div class="logo-status">
+                                <div class="status-effect">
+                                    <div class="sleep-animation">
+                                        <div class="z z-1">Z</div>
+                                        <div class="z z-2">Z</div>
+                                        <div class="z z-3">Z</div>
+                                        <div class="z z-4">Z</div>
+                                    </div>
+                                </div>
+                                <div class="clock-icon-pending">
+                                    <img src="./images/pending-icon.svg" alt="pending-icon">
+                                    <p>
+                                        <b> Pending</b>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="start-action">
+                            <div class="hvr-bounce-out">
+                                <img src="./images/edit-icon.svg" alt="Edit">
+                            </div>
+                            <div class="hvr-bounce-out">
+                                <img src="./images/delete-icon.svg" alt="Delete">
+                            </div>
+                            <div class="hvr-bounce-out">
+                                <img src="./images/play-icon.svg" alt="Play">
                             </div>
                         </div>
                     </div>
-
-                    <div class="start-action">
-
-                        <div class="hvr-bounce-out">
-                            <img src="./images/edit-icon.svg" alt="Edit">
-                        </div>
-
-                        <div class="hvr-bounce-out">
-                            <img src="./images/delete-icon.svg" alt="Delete">
-                        </div>
-
-                        <div class="hvr-bounce-out">
-                            <img src="./images/play-icon.svg" alt="Play">
-                        </div>
-
-                    </div>
                 </div>
-            </div>
             </section>
 
             <section class="dashboard-view" data-view="all-assignments" aria-label="All Assignments" tabindex="-1"
@@ -155,7 +151,8 @@
                             <div class="sub-img-tAss-ins-due">
                                 <img src="./images/drVegapunk.jpeg" alt="">
                                 <div>
-                                    <h2 class="subject-title-assignment">Physics & Theoretical Science - Mass-energy equivalence (E = mc&#178;)</h2>
+                                    <h2 class="subject-title-assignment">Physics & Theoretical Science - Mass-energy
+                                        equivalence (E = mc&#178;)</h2>
                                     <p class="instructor">Albert Einstein</p>
                                     <p class="due-date"><span>Due date: </span>Nov 3, 2026</p>
                                 </div>

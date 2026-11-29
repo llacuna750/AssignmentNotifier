@@ -1,12 +1,12 @@
 /**
-*
-* 
-* * Responsibility: Receive HTTP requests, 
-* * communicate with the service, and return HTTP responses.
-* 
-* 
-* 
-*/
+ *
+ *
+ * * Responsibility: Receive HTTP requests,
+ * * communicate with the service, and return HTTP responses.
+ *
+ *
+ *
+ */
 
 import * as AssignmentService from "./assignment.service.js";
 
@@ -43,4 +43,37 @@ async function getById(req, res, next) {
   }
 }
 
-export { getAll, getById };
+async function addAssignment(req, res, next) {
+  try {
+    const result = await AssignmentService.createAssignment(
+      req.body,
+      req.user.id,
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Successfully created an assignment 🎉",
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function deleteAssignment(req, res, next) {
+  try {
+    await AssignmentService.deleteAssignmentById(
+      req.params.id,
+      req.user.id,
+    );
+    
+    return res.status(200).json({
+      success: true,
+      message: "Deleted Successfully",
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export { getAll, getById, addAssignment, deleteAssignment };
