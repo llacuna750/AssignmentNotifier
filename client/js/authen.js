@@ -67,7 +67,6 @@ if (form) {
 
     const data = Object.fromEntries(new FormData(form));
     const mode = form.dataset.authForm;
-    console.log(mode); // *---------------------------------------------------console.log()
 
     if (mode === "signup") {
       await signUp(data);
@@ -85,7 +84,6 @@ const baseUrl = "http://localhost:3000";
 async function signUp(data) {
   const submitBtn = form.querySelector('[type="submit"]');
   submitBtn.disabled = true;
-
   try {
     const response = await fetch(`${baseUrl}/api/v1/auth/sign-up`, {
       method: "POST",
@@ -96,12 +94,9 @@ async function signUp(data) {
     });
 
     const result = await response.json();
-
     if (!response.ok) {
       throw new Error(`${result.message}` || "Could not create account.");
     }
-
-    console.log("API response:", result);
 
     statusBanner.style.color = "var(--success)";
     statusBanner.textContent =
@@ -123,7 +118,6 @@ async function signUp(data) {
 async function signIn(data) {
   const submitBtn = form.querySelector('[type="submit"]');
   if (submitBtn) submitBtn.disabled = true;
-
   try {
     const response = await fetch(`${baseUrl}/api/v1/auth/sign-in`, {
       method: "POST",
@@ -133,14 +127,11 @@ async function signIn(data) {
       credentials: "include", // Ensures browser stores/sends HttpOnly cookies
       body: JSON.stringify(data),
     });
-
     result = await response.json();
-    console.log("API response:", result);
 
     if (!response.ok) {
       throw new Error(`${result.message}` || "Invalid email or password.");
     }
-
     statusBanner.style.color = "var(--success)";
     statusBanner.textContent = result.message || "Signed in! Redirecting...";
 

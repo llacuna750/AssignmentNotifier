@@ -71,6 +71,35 @@ body {
   text-decoration: none;
 }
 
+.home-assTask-calender > .sidebar-signout {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sidebar-signout svg {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.sidebar-signout-status:empty {
+  display: none;
+}
+
+.sidebar-signout-status {
+  max-width: 220px;
+  margin: 0;
+  padding-inline: 15px;
+  color: var(--pharagraph-status-color);
+  font-size: 0.85rem;
+}
+
 .container-toggle-hide {
   display: grid;
   grid-template-columns: 80px minmax(0, 1fr);

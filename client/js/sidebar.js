@@ -40,6 +40,43 @@ export function sidebarStateChanger () {
 
 sidebarStateChanger()
 
+function sidebarSignOut() {
+    const signOutButton = document.getElementById('sign-out');
+    const statusMessage = document.getElementById('sign-out-status');
+    if (!signOutButton) return;
+
+    signOutButton.addEventListener('click', async () => {
+        signOutButton.disabled = true;
+        signOutButton.setAttribute('aria-busy', 'true');
+        if (statusMessage) statusMessage.textContent = '';
+
+        try {
+            const response = await fetch('http://localhost:3000/api/v1/auth/sign-out', {
+                method: 'POST',
+                credentials: 'include',
+            });
+
+            if (!response.ok) {
+                const result = await response.json().catch(() => ({}));
+                throw new Error(result.message || 'Could not sign out. Please try again.');
+            }
+
+            window.location.replace('./login.html');
+        } catch (error) {
+            if (statusMessage) {
+                statusMessage.textContent = error instanceof Error
+                    ? error.message
+                    : 'Could not sign out. Please try again.';
+            }
+        } finally {
+            signOutButton.disabled = false;
+            signOutButton.removeAttribute('aria-busy');
+        }
+    });
+}
+
+sidebarSignOut(); 
+
 function pageNavigation() {
     const links = [...document.querySelectorAll('[data-view-link]')];
     const views = [...document.querySelectorAll('[data-view]')];
