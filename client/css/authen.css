@@ -17,10 +17,10 @@
 }
 
 body {
-  --particle-one-x: 20vw;
-  --particle-one-y: 23vh;
-  --particle-two-x: 80vw;
-  --particle-two-y: 77vh;
+  --wave-one-x: 20vw;
+  --wave-one-y: 23vh;
+  --wave-two-x: 80vw;
+  --wave-two-y: 77vh;
   position: relative;
   isolation: isolate;
   margin: 0;
@@ -40,38 +40,27 @@ body::after {
   inset-block-start: 0;
   inset-inline-start: 0;
   z-index: 0;
-  inline-size: clamp(18rem, 27vw, 26rem);
-  aspect-ratio: 1;
+  inline-size: clamp(48rem, 135vw, 110rem);
+  block-size: clamp(28rem, 72vh, 52rem);
   content: "";
   pointer-events: none;
+  opacity: 0.85;
+  background-image: url("../images/auth-wave.svg");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   will-change: transform;
 }
 
 body::before {
-  transform: translate3d(var(--particle-one-x), var(--particle-one-y), 0)
-    translate(-50%, -50%);
-  border-radius: 58% 42% 64% 36% / 43% 56% 44% 57%;
-  background: radial-gradient(
-    ellipse at 40% 42%,
-    rgb(37 99 235 / 15%) 0,
-    rgb(37 99 235 / 7%) 36%,
-    transparent 72%
-  );
-  animation: auth-particle-wobble-one 11s ease-in-out infinite alternate;
+  transform: translate3d(var(--wave-one-x), var(--wave-one-y), 0)
+    translate(-50%, -50%) rotate(-6deg);
+  animation: auth-wave-drift-one 32s ease-in-out infinite alternate;
 }
 
 body::after {
-  inline-size: clamp(20rem, 31vw, 30rem);
-  transform: translate3d(var(--particle-two-x), var(--particle-two-y), 0)
-    translate(-50%, -50%);
-  border-radius: 42% 58% 37% 63% / 58% 39% 61% 42%;
-  background: radial-gradient(
-    ellipse at 58% 52%,
-    rgb(96 165 250 / 17%) 0,
-    rgb(96 165 250 / 6%) 38%,
-    transparent 72%
-  );
-  animation: auth-particle-wobble-two 14s ease-in-out infinite alternate;
+  transform: translate3d(var(--wave-two-x), var(--wave-two-y), 0)
+    translate(-50%, -50%) scaleX(-1) rotate(5deg);
+  animation: auth-wave-drift-two 41s ease-in-out infinite alternate-reverse;
 }
 
 .card {
@@ -223,21 +212,29 @@ a {
   cursor: url("../images/cursor-spark.svg") 4 3, pointer;
 }
 
-@keyframes auth-particle-wobble-one {
+@keyframes auth-wave-drift-one {
   from {
-    border-radius: 58% 42% 64% 36% / 43% 56% 44% 57%;
+    translate: -1.25rem -0.5rem;
+    scale: 1 1;
+    opacity: 0.68;
   }
   to {
-    border-radius: 41% 59% 48% 52% / 59% 42% 58% 41%;
+    translate: 1.25rem 0.75rem;
+    scale: 1.035 1.025;
+    opacity: 0.88;
   }
 }
 
-@keyframes auth-particle-wobble-two {
+@keyframes auth-wave-drift-two {
   from {
-    border-radius: 42% 58% 37% 63% / 58% 39% 61% 42%;
+    translate: 1.5rem 0.75rem;
+    scale: 1.025 1;
+    opacity: 0.78;
   }
   to {
-    border-radius: 61% 39% 57% 43% / 40% 61% 39% 60%;
+    translate: -1.5rem -0.75rem;
+    scale: 0.985 1.04;
+    opacity: 0.62;
   }
 }
 
@@ -260,11 +257,17 @@ a {
   }
 
   body::before {
-    transform: translate3d(20vw, 23vh, 0) translate(-50%, -50%);
+    transform: translate3d(20vw, 23vh, 0) translate(-50%, -50%) rotate(-6deg);
   }
 
   body::after {
-    transform: translate3d(80vw, 77vh, 0) translate(-50%, -50%);
+    transform: translate3d(80vw, 77vh, 0)
+      translate(-50%, -50%) scaleX(-1) rotate(5deg);
+  }
+
+  body::before,
+  body::after {
+    will-change: auto;
   }
 
   .btn-primary {

@@ -45,8 +45,7 @@
                             <p class="hide-hamburger-menu">Calendar</p>
                         </div>
                     </a>
-                    <button class="sidebar-link sidebar-signout" id="sign-out" type="button"
-                        aria-label="Sign out">
+                    <button class="sidebar-link sidebar-signout" id="sign-out" type="button" aria-label="Sign out">
                         <div class="signout-action hvr-bounce-in">
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -66,18 +65,20 @@
             <section class="dashboard-view" data-view="dashboard" aria-label="Dashboard" tabindex="-1">
                 <div class="dashboard-header">
                     <div class="dashboard-text hvr-wobble-top">
-                        <h1>Dashboard</h1>
+                        <h1 id="dashboard-welcome" aria-live="polite">Welcome back!</h1>
                     </div>
                     <div class="add-buttons">
-                        <div class="add-subject hvr-wobble-top">
-                            <img src="./images/bluePlus.svg" alt="Blueplus.svg" />
-                            <p>Add Subject</p>
-                        </div>
+                        <button class="add-subject hvr-wobble-top" id="open-subject-dialog" type="button"
+                            aria-haspopup="dialog" aria-controls="subject-dialog" data-stana-effect>
+                            <img src="./images/bluePlus.svg" alt="" />
+                            <span>Add Subject</span>
+                        </button>
 
-                        <div class="add-assignment hvr-wobble-top">
-                            <img src="./images/whitePlus.svg" alt="whitePlus.svg" />
-                            <p>Add Assignment</p>
-                        </div>
+                        <button class="add-assignment hvr-wobble-top" id="open-assignment-dialog" type="button"
+                            aria-haspopup="dialog" aria-controls="assignment-dialog">
+                            <img src="./images/whitePlus.svg" alt="" />
+                            <span>Add Assignment</span>
+                        </button>
                     </div>
                 </div>
 
@@ -92,61 +93,28 @@
                     </div>
                     <div>
                         <p>In Progress</p>
-                        <p>0</p>
+                        <p id="in-progress-task">0</p>
                     </div>
                     <div>
                         <p>Completed</p>
-                        <p>0</p>
+                        <p id="completed-task">0</p>
                     </div>
                 </div>
+
+                <section class="subjects-section" id="subjects-section" aria-labelledby="subjects-heading" hidden>
+                    <h2 id="subjects-heading">Your Subjects</h2>
+                    <div class="subject-list" id="subject-list"></div>
+                </section>
+
+                <p class="subject-feedback" id="subject-feedback" role="status" aria-live="polite"></p>
 
                 <div class="status-assignment-container">
                     <div class="view-All">
                         <p class="hvr-bob">View All</p>
                     </div>
-
-                    <!-- sample added assignment data  -->
-                    <div class="sample-data">
-                        <div class="info-status">
-                            <div class="sub-img-tAss-ins-due">
-                                <img src="./images/drVegapunk.jpeg" alt="drVegapunk">
-                                <div>
-                                    <h5 class="subject-title-assignment" id="s-ta">Physics & Theoretical Science -
-                                        Mass-energy equivalence (E = mc&#178;)</h5>
-                                    <p class="instructor" id="instructor">Albert Einstein</p>
-                                    <p class="due-date" id="d-date"><span>Due date: </span>Nov 3, 2026</p>
-                                </div>
-                            </div>
-                            <div class="logo-status">
-                                <div class="status-effect">
-                                    <div class="sleep-animation">
-                                        <div class="z z-1">Z</div>
-                                        <div class="z z-2">Z</div>
-                                        <div class="z z-3">Z</div>
-                                        <div class="z z-4">Z</div>
-                                    </div>
-                                </div>
-                                <div class="clock-icon-pending">
-                                    <img src="./images/pending-icon.svg" alt="pending-icon">
-                                    <p>
-                                        <b> Pending</b>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="start-action">
-                            <div class="hvr-bounce-out">
-                                <img src="./images/edit-icon.svg" alt="Edit">
-                            </div>
-                            <div class="hvr-bounce-out">
-                                <img src="./images/delete-icon.svg" alt="Delete">
-                            </div>
-                            <div class="hvr-bounce-out">
-                                <img src="./images/play-icon.svg" alt="Play">
-                            </div>
-                        </div>
-                    </div>
+                    <p class="assignment-feedback" id="dashboard-assignment-feedback" role="status"
+                        aria-live="polite"></p>
+                    <div class="assignment-list" id="dashboard-assignment-list" aria-live="polite"></div>
                 </div>
             </section>
 
@@ -159,25 +127,9 @@
                 </div>
 
                 <div class="status-assignment-container">
-                    <div class="sample-data">
-                        <div class="info-status">
-                            <div class="sub-img-tAss-ins-due">
-                                <img src="./images/drVegapunk.jpeg" alt="">
-                                <div>
-                                    <h2 class="subject-title-assignment">Physics & Theoretical Science - Mass-energy
-                                        equivalence (E = mc&#178;)</h2>
-                                    <p class="instructor">Albert Einstein</p>
-                                    <p class="due-date"><span>Due date: </span>Nov 3, 2026</p>
-                                </div>
-                            </div>
-                            <div class="logo-status">
-                                <div class="clock-icon-pending">
-                                    <img src="./images/pending-icon.svg" alt="">
-                                    <p><b>Pending</b></p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <p class="assignment-feedback" id="all-assignment-feedback" role="status"
+                        aria-live="polite"></p>
+                    <div class="assignment-list" id="all-assignment-list" aria-live="polite"></div>
                 </div>
             </section>
 
@@ -194,10 +146,122 @@
                 </div>
             </section>
         </main>
+
+        <dialog class="subject-dialog assignment-dialog" id="assignment-dialog"
+            aria-labelledby="assignment-dialog-title">
+            <form class="subject-dialog-form" id="create-assignment-form">
+                <div class="subject-dialog-header">
+                    <div>
+                        <h2 id="assignment-dialog-title">Create Assignment</h2>
+                        <p class="assignment-dialog-description">Add an assignment and choose its due date and subject.</p>
+                    </div>
+                    <button class="subject-dialog-close" type="button" data-close-assignment-dialog
+                        aria-label="Close dialog">&times;</button>
+                </div>
+
+                <div class="subject-field">
+                    <label for="assignment-title">Title</label>
+                    <input id="assignment-title" name="title" type="text" maxlength="150"
+                        placeholder="Enter assignment title" autocomplete="off" required />
+                </div>
+
+                <div class="subject-field">
+                    <label for="assignment-due-date">Due date</label>
+                    <input id="assignment-due-date" name="due_date" type="date" required />
+                </div>
+
+                <div class="subject-field">
+                    <label for="assignment-subject">Subject</label>
+                    <select id="assignment-subject" name="subject_id" required>
+                        <option value="" selected disabled>Select subject</option>
+                    </select>
+                </div>
+
+                <div class="subject-field" id="assignment-instructor-field" hidden>
+                    <label for="assignment-instructor">Instructor</label>
+                    <input id="assignment-instructor" type="text" readonly />
+                </div>
+
+                <div class="subject-field" id="assignment-status-field" hidden>
+                    <label for="assignment-status">Status</label>
+                    <select id="assignment-status" name="status">
+                        <option value="pending">Pending</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+
+                <p class="subject-dialog-status" id="assignment-dialog-status" role="status"
+                    aria-live="polite"></p>
+
+                <div class="subject-dialog-actions">
+                    <button class="subject-cancel" type="button" data-close-assignment-dialog>Cancel</button>
+                    <button class="subject-save" id="create-assignment-submit" type="submit">Create Assignment</button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="subject-dialog" id="subject-dialog" aria-labelledby="subject-dialog-title">
+            <form class="subject-dialog-form" id="add-subject-form">
+                <div class="subject-dialog-header">
+                    <h2 id="subject-dialog-title">Add Subject</h2>
+                    <button class="subject-dialog-close" type="button" data-close-subject-dialog
+                        aria-label="Close dialog">&times;</button>
+                </div>
+
+                <div class="subject-field">
+                    <p class="subject-field-label" id="subject-logo-field-label">Subject Logo / Profile
+                        <span>(optional)</span>
+                    </p>
+                    <input class="subject-file-input" id="subject-logo" name="logo" type="file"
+                        accept="image/png,image/jpeg,image/svg+xml"
+                        aria-labelledby="subject-logo-field-label subject-logo-name"
+                        aria-describedby="subject-logo-help subject-logo-error" />
+                    <label class="subject-upload" for="subject-logo" id="subject-upload-label">
+                        <img class="subject-logo-preview" id="subject-logo-preview" alt="Selected subject logo preview"
+                            hidden />
+                        <span class="subject-upload-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 16V4" />
+                                <path d="m7 9 5-5 5 5" />
+                                <path d="M5 14v5h14v-5" />
+                            </svg>
+                        </span>
+                        <span class="subject-upload-title" id="subject-logo-name">Attach logo or profile</span>
+                        <span class="subject-upload-help" id="subject-logo-help">PNG, JPG or SVG (max 5 MB)</span>
+                    </label>
+                    <span class="subject-field-error" id="subject-logo-error" aria-live="polite"></span>
+                </div>
+
+                <div class="subject-field">
+                    <label for="subject-title">Subject Title</label>
+                    <input id="subject-title" name="title" type="text" maxlength="100"
+                        placeholder="Enter subject title..." autocomplete="off" autofocus required />
+                </div>
+
+                <div class="subject-field">
+                    <label for="subject-instructor">Instructor</label>
+                    <input id="subject-instructor" name="instructor" type="text" maxlength="100"
+                        placeholder="Enter instructor name..." autocomplete="name" required />
+                </div>
+
+                <p class="subject-dialog-status" id="subject-dialog-status" role="status" aria-live="polite"></p>
+
+                <div class="subject-dialog-actions">
+                    <button class="subject-cancel" type="button" data-close-subject-dialog>Cancel</button>
+                    <button class="subject-save" id="save-subject-button" type="submit">Save Subject</button>
+                </div>
+            </form>
+        </dialog>
     </div>
 
 
     <script type="module" src="./js/sidebar.js"></script>
+    <script type="module" src="./js/subject.js"></script>
+    <script type="module" src="./js/assignments.js"></script>
+    <script type="module" src="./js/dashboard-user.js"></script>
+    <script type="module" src="./js/stana-click-effect.js"></script>
 </body>
 
 </html>

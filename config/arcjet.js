@@ -31,7 +31,7 @@ const aj = arcjet({
       // See https://docs.arcjet.com/fingerprints
       // characteristics: ["ip.src"],
       refillRate: 5, // Refill 5 tokens per interval
-      interval: 25, // Refill every 25 seconds
+      interval: 15, // Refill every 15 seconds
       capacity: 10, // Bucket capacity of 10 tokens
     }),
   ],

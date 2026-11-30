@@ -38,6 +38,9 @@ app.use(
   express.static(path.resolve(serverDir, "../node_modules/hover.css")),
 );
 
+// Serve optional subject logos saved by the authenticated subject endpoint.
+app.use("/uploads", express.static(path.resolve(serverDir, "uploads")));
+
 const guardPage = (fileName) => (req, res, next) => {
   // If authorize sends a 401, redirect browser page requests to login.html instead of JSON
   const origStatus = res.status.bind(res);
@@ -62,8 +65,8 @@ app.get(["/", "/index.html"], guardPage("index.html"), (req, res) => {
 // Serve static assets (login.html, signup.html, CSS, JS, etc.)
 app.use(express.static(clientDir));
 
-// Middleware to parse JSON request bodies
-app.use(express.json());
+// Middleware to parse JSON bodies, including resized subject logo data URLs.
+app.use(express.json({ limit: "7mb" }));
 app.use(express.urlencoded({ extended: false }));
 
 // Middleware to log incoming requests

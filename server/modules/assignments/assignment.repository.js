@@ -46,6 +46,31 @@ async function createForUser(title, dueDate, subjectId, userId) {
   return findByIdForUser(created.insertId, userId);
 }
 
+async function updateForUser(id, title, dueDate, subjectId, status, userId) {
+  await pool.execute(
+    `UPDATE assignments
+       INNER JOIN subjects AS assignment_owner
+         ON assignment_owner.id = assignments.subject_id
+        AND assignment_owner.user_id = ?
+       INNER JOIN subjects AS target_subject
+         ON target_subject.id = ?
+        AND target_subject.user_id = ?
+        SET assignments.title = ?,
+            assignments.due_date = ?,
+            assignments.subject_id = target_subject.id,
+            assignments.status = ?
+      WHERE assignments.id = ?`,
+    [userId, subjectId, userId, title, dueDate, status, id],
+  );
+
+  const updatedAssignment = await findByIdForUser(id, userId);
+  if (!updatedAssignment || String(updatedAssignment.subject_id) !== String(subjectId)) {
+    return null;
+  }
+
+  return updatedAssignment;
+}
+
 async function deleteByIdForUser(id, userId) {
   const [targetDel] = await pool.execute(
     `DELETE assignments
@@ -63,5 +88,6 @@ export {
   findAll,
   findByIdForUser,
   createForUser,
+  updateForUser,
   deleteByIdForUser,
 };

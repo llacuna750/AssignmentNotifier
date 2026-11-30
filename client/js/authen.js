@@ -159,8 +159,6 @@ async function redirectIfAuthenticated() {
       credentials: "include",
     });
 
-    console.log(response);
-
     if (response.ok) {
       window.location.replace("./index.html");
     }
@@ -177,7 +175,7 @@ window.addEventListener("pageshow", (event) => {
   }
 });
 
-function enableAmbientParticles() {
+function enableAmbientWaves() {
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   );
@@ -185,7 +183,7 @@ function enableAmbientParticles() {
 
   const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
   const pointer = { x: 0, y: 0, active: false };
-  const particles = [
+  const waves = [
     {
       x: window.innerWidth * 0.2,
       y: window.innerHeight * 0.23,
@@ -197,9 +195,9 @@ function enableAmbientParticles() {
       speedY: 0.00019,
       phaseX: 0.4,
       phaseY: 2.1,
-      radius: 290,
-      cssX: "--particle-one-x",
-      cssY: "--particle-one-y",
+      radius: 150,
+      cssX: "--wave-one-x",
+      cssY: "--wave-one-y",
     },
     {
       x: window.innerWidth * 0.8,
@@ -212,56 +210,53 @@ function enableAmbientParticles() {
       speedY: 0.00023,
       phaseX: 2.7,
       phaseY: 0.8,
-      radius: 320,
-      cssX: "--particle-two-x",
-      cssY: "--particle-two-y",
+      radius: 150,
+      cssX: "--wave-two-x",
+      cssY: "--wave-two-y",
     },
   ];
 
-  let previousTime = 0;
+  const followFactor = 0.08;
 
-  function animateParticles(time) {
-    const elapsed = previousTime
-      ? Math.min((time - previousTime) / 1000, 0.05)
-      : 1 / 60;
-    previousTime = time;
-    const followDelay = 1 - Math.exp(-elapsed / 0.55);
-
-    particles.forEach((particle) => {
+  function animateWaves(time) {
+    waves.forEach((wave) => {
       const naturalX =
-        window.innerWidth * particle.anchorX +
-        Math.sin(time * particle.speedX + particle.phaseX) * particle.driftX;
+        window.innerWidth * wave.anchorX +
+        Math.sin(time * wave.speedX + wave.phaseX) * wave.driftX;
       const naturalY =
-        window.innerHeight * particle.anchorY +
-        Math.cos(time * particle.speedY + particle.phaseY) * particle.driftY;
+        window.innerHeight * wave.anchorY +
+        Math.cos(time * wave.speedY + wave.phaseY) * wave.driftY;
 
       let pull = 0;
       if (pointer.active) {
         const distance = Math.hypot(
-          pointer.x - particle.x,
-          pointer.y - particle.y,
+          pointer.x - wave.x,
+          pointer.y - wave.y,
         );
-        pull = Math.max(0, 1 - distance / particle.radius) * 0.82;
+        const proximity = Math.max(0, 1 - distance / wave.radius);
+        const easedProximity = proximity * proximity * (3 - 2 * proximity);
+        pull = easedProximity * 0.82;
       }
 
       const targetX = naturalX + (pointer.x - naturalX) * pull;
       const targetY = naturalY + (pointer.y - naturalY) * pull;
 
-      particle.x += (targetX - particle.x) * followDelay;
-      particle.y += (targetY - particle.y) * followDelay;
+      wave.x += (targetX - wave.x) * followFactor;
+      wave.y += (targetY - wave.y) * followFactor;
 
-      document.body.style.setProperty(particle.cssX, `${particle.x}px`);
-      document.body.style.setProperty(particle.cssY, `${particle.y}px`);
+      document.body.style.setProperty(wave.cssX, `${wave.x}px`);
+      document.body.style.setProperty(wave.cssY, `${wave.y}px`);
     });
 
-    window.requestAnimationFrame(animateParticles);
+    window.requestAnimationFrame(animateWaves);
   }
 
   if (canHover.matches) {
     window.addEventListener(
       "pointermove",
       (event) => {
-        if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+        if (event.pointerType !== "mouse" && event.pointerType !== "pen")
+          return;
         pointer.x = event.clientX;
         pointer.y = event.clientY;
         pointer.active = true;
@@ -278,7 +273,7 @@ function enableAmbientParticles() {
     });
   }
 
-  window.requestAnimationFrame(animateParticles);
+  window.requestAnimationFrame(animateWaves);
 }
 
-enableAmbientParticles();
+enableAmbientWaves();

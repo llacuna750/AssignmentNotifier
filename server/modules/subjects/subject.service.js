@@ -13,7 +13,7 @@ import { isPureTextString } from "../helper/textChecker.js";
 import createError from "../helper/errorNamer.js"; // ! Catch Error issue status Code
 
 // Validate subject input
-async function validateInput(userId, title, instructor) {
+async function validateInput(userId, title, instructor, excludeSubjectId = null) {
   // 1. Validate data types
   if (typeof title !== "string" || typeof instructor !== "string") {
     throw createError("Title and instructor must be strings.", 400);
@@ -42,7 +42,10 @@ async function validateInput(userId, title, instructor) {
 
   // 6. Check for duplicate subjects
   const isDuplicatedEntry = (await getUserSubjects(userId)).some(
-    (item) => item.title === title && item.instructor === instructor,
+    (item) =>
+      (excludeSubjectId === null || Number(item.id) !== Number(excludeSubjectId)) &&
+      item.title === title &&
+      item.instructor === instructor,
   );
 
   if (isDuplicatedEntry) {
@@ -59,10 +62,10 @@ async function validateInput(userId, title, instructor) {
 
 // Create subject
 async function addAssignment(input) {
-  const { user, title, instructor } = input;
+  const { user, title, instructor, logoPath } = input;
   try {
     const data = await validateInput(user, title, instructor);
-    return SubjectRepository.create(data.userId, data.title, data.instructor);
+    return SubjectRepository.create(data.userId, data.title, data.instructor, logoPath);
   } catch (error) {
     throw error;
   }
@@ -79,4 +82,47 @@ async function getSubjectById(id) {
   return subjectSelected;
 }
 
-export { addAssignment, getUserSubjects, getSubjectById };
+async function updateSubject(id, input) {
+  const { user, title, instructor, logoPath } = input;
+  const existingSubject = await SubjectRepository.findByIdForUser(id, user);
+
+  if (!existingSubject) {
+    throw createError("Subject not found.", 404);
+  }
+
+  const data = await validateInput(user, title, instructor, id);
+  await SubjectRepository.updateForUser(
+    id,
+    data.userId,
+    data.title,
+    data.instructor,
+    logoPath,
+  );
+
+  return {
+    subject: await SubjectRepository.findByIdForUser(id, data.userId),
+    previousLogoPath: logoPath ? existingSubject.logo_path : null,
+  };
+}
+
+async function deleteSubject(id, userId) {
+  const existingSubject = await SubjectRepository.findByIdForUser(id, userId);
+  if (!existingSubject) {
+    throw createError("Subject not found.", 404);
+  }
+
+  const wasDeleted = await SubjectRepository.deleteForUser(id, userId);
+  if (!wasDeleted) {
+    throw createError("Subject could not be deleted.", 404);
+  }
+
+  return existingSubject;
+}
+
+export {
+  addAssignment,
+  getUserSubjects,
+  getSubjectById,
+  updateSubject,
+  deleteSubject,
+};

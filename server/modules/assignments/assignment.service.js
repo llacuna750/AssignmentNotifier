@@ -15,6 +15,35 @@ const createError = (message, statusCode) => {
   return error;
 };
 
+function parsePositiveId(value, label) {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw createError(`${label} must be a positive integer.`, 400);
+  }
+  return id;
+}
+
+function parseDueDate(value) {
+  if (typeof value !== "string") {
+    throw createError("A valid due date is required.", 400);
+  }
+
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!parts) throw createError("A valid due date is required.", 400);
+
+  const [year, month, day] = parts.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw createError("A valid due date is required.", 400);
+  }
+
+  return value;
+}
+
 // Retrieve all assignments
 async function getAllAssignments(userId) {
   return await AssignmentRepository.findAll(userId);
@@ -41,6 +70,37 @@ async function createAssignment(params, userId) {
   return assignmentCreate;
 }
 
+async function updateAssignment(params, assignmentId, userId) {
+  const { title: rawTitle, due_date: rawDueDate, subject_id: rawSubjectId, status } = params || {};
+  const title = typeof rawTitle === "string" ? rawTitle.trim() : "";
+  if (!title || title.length > 150) {
+    throw createError("Title must be between 1 and 150 characters.", 400);
+  }
+
+  const id = parsePositiveId(assignmentId, "Assignment ID");
+  const subjectId = parsePositiveId(rawSubjectId, "Subject ID");
+  const dueDate = parseDueDate(rawDueDate);
+  const allowedStatuses = new Set(["pending", "in_progress", "completed"]);
+  if (!allowedStatuses.has(status)) {
+    throw createError("Status must be pending, in_progress, or completed.", 400);
+  }
+
+  const updatedAssignment = await AssignmentRepository.updateForUser(
+    id,
+    title,
+    dueDate,
+    subjectId,
+    status,
+    userId,
+  );
+
+  if (!updatedAssignment) {
+    throw createError("Assignment or subject not found for this account.", 404);
+  }
+
+  return updatedAssignment;
+}
+
 async function deleteAssignmentById(id, userId) {
   const iD = Number(id);
   const isIdExist = (await getAllAssignments(userId)).some(
@@ -62,5 +122,6 @@ export {
   getAllAssignments,
   getAssignmentById,
   createAssignment,
+  updateAssignment,
   deleteAssignmentById,
 };

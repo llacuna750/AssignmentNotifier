@@ -8,15 +8,16 @@ import {
   addAssignment,
   deleteAssignment,
   getAll,
+  updateAssignment,
 } from "./assignment.controller.js";
 
 import authorize from "../../middleware/auth.middleware.js";
-import { deleteByIdForUser } from "./assignment.repository.js";
 
 const assignmentRouter = Router();
 
 assignmentRouter.get("/", authorize, getAll);
 assignmentRouter.post("/", authorize, addAssignment);
+assignmentRouter.put("/:id", authorize, updateAssignment);
 assignmentRouter.delete("/:id", authorize, deleteAssignment);
 
 export default assignmentRouter;
