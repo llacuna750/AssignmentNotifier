@@ -127,7 +127,7 @@ async function signIn(data) {
       credentials: "include", // Ensures browser stores/sends HttpOnly cookies
       body: JSON.stringify(data),
     });
-    result = await response.json();
+    const result = await response.json();
 
     if (!response.ok) {
       throw new Error(`${result.message}` || "Invalid email or password.");
@@ -148,3 +148,137 @@ async function signIn(data) {
     if (submitBtn) submitBtn.disabled = false;
   }
 }
+
+async function redirectIfAuthenticated() {
+  const isAuthPage = Boolean(document.querySelector("[data-auth-form]"));
+  if (!isAuthPage) return;
+
+  try {
+    const response = await fetch(`${baseUrl}/api/v1/users/me`, {
+      method: "GET",
+      credentials: "include",
+    });
+
+    console.log(response);
+
+    if (response.ok) {
+      window.location.replace("./index.html");
+    }
+  } catch (error) {
+    console.error("Session check failed:", error);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", redirectIfAuthenticated);
+
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    redirectIfAuthenticated();
+  }
+});
+
+function enableAmbientParticles() {
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  );
+  if (prefersReducedMotion.matches) return;
+
+  const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const pointer = { x: 0, y: 0, active: false };
+  const particles = [
+    {
+      x: window.innerWidth * 0.2,
+      y: window.innerHeight * 0.23,
+      anchorX: 0.2,
+      anchorY: 0.23,
+      driftX: 74,
+      driftY: 58,
+      speedX: 0.00024,
+      speedY: 0.00019,
+      phaseX: 0.4,
+      phaseY: 2.1,
+      radius: 290,
+      cssX: "--particle-one-x",
+      cssY: "--particle-one-y",
+    },
+    {
+      x: window.innerWidth * 0.8,
+      y: window.innerHeight * 0.77,
+      anchorX: 0.8,
+      anchorY: 0.77,
+      driftX: 92,
+      driftY: 70,
+      speedX: 0.0002,
+      speedY: 0.00023,
+      phaseX: 2.7,
+      phaseY: 0.8,
+      radius: 320,
+      cssX: "--particle-two-x",
+      cssY: "--particle-two-y",
+    },
+  ];
+
+  let previousTime = 0;
+
+  function animateParticles(time) {
+    const elapsed = previousTime
+      ? Math.min((time - previousTime) / 1000, 0.05)
+      : 1 / 60;
+    previousTime = time;
+    const followDelay = 1 - Math.exp(-elapsed / 0.55);
+
+    particles.forEach((particle) => {
+      const naturalX =
+        window.innerWidth * particle.anchorX +
+        Math.sin(time * particle.speedX + particle.phaseX) * particle.driftX;
+      const naturalY =
+        window.innerHeight * particle.anchorY +
+        Math.cos(time * particle.speedY + particle.phaseY) * particle.driftY;
+
+      let pull = 0;
+      if (pointer.active) {
+        const distance = Math.hypot(
+          pointer.x - particle.x,
+          pointer.y - particle.y,
+        );
+        pull = Math.max(0, 1 - distance / particle.radius) * 0.82;
+      }
+
+      const targetX = naturalX + (pointer.x - naturalX) * pull;
+      const targetY = naturalY + (pointer.y - naturalY) * pull;
+
+      particle.x += (targetX - particle.x) * followDelay;
+      particle.y += (targetY - particle.y) * followDelay;
+
+      document.body.style.setProperty(particle.cssX, `${particle.x}px`);
+      document.body.style.setProperty(particle.cssY, `${particle.y}px`);
+    });
+
+    window.requestAnimationFrame(animateParticles);
+  }
+
+  if (canHover.matches) {
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        pointer.active = true;
+      },
+      { passive: true },
+    );
+
+    document.body.addEventListener("pointerleave", () => {
+      pointer.active = false;
+    });
+
+    window.addEventListener("blur", () => {
+      pointer.active = false;
+    });
+  }
+
+  window.requestAnimationFrame(animateParticles);
+}
+
+enableAmbientParticles();

@@ -1,4 +1,6 @@
 import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import { router as productsRouter } from "./routes/products.js";
 import { router as messagesRouter } from "./routes/messages.js";
@@ -25,11 +27,44 @@ app.use(
   }),
 );
 
+// Parse cookies before protected page routes check for an authenticated user.
+app.use(cookieParser());
+
+const serverDir = path.dirname(fileURLToPath(import.meta.url));
+const clientDir = path.resolve(serverDir, "../client");
+
+app.use(
+  "/node_modules/hover.css",
+  express.static(path.resolve(serverDir, "../node_modules/hover.css")),
+);
+
+const guardPage = (fileName) => (req, res, next) => {
+  // If authorize sends a 401, redirect browser page requests to login.html instead of JSON
+  const origStatus = res.status.bind(res);
+  res.status = (code) => {
+    if (code === 401) {
+      res.redirect("/login.html");
+      return {
+        json: () => res,
+        send: () => res,
+      };
+    }
+    return origStatus(code);
+  };
+
+  authorize(req, res, next);
+};
+
+app.get(["/", "/index.html"], guardPage("index.html"), (req, res) => {
+  res.sendFile(path.join(clientDir, "index.html"));
+});
+
+// Serve static assets (login.html, signup.html, CSS, JS, etc.)
+app.use(express.static(clientDir));
+
 // Middleware to parse JSON request bodies
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-// Parse the Cookie request header so auth middleware can read req.cookies.
-app.use(cookieParser());
 
 // Middleware to log incoming requests
 app.use(logRequest);
@@ -51,16 +86,13 @@ app.use("/api/v1/subjects/", subjectRouter);
 
 app.use("/api/v1/assignments/", assignmentRouter);
 
-app.get("/", (req, res) => {
-  res.status(200).send("Welcome to Backend Dev").json({data: 'Welcome Page!'})
-});
-
 // Keep the error handler after all routes so it can handle their errors.
 app.use(errorMiddleware);
 
 app.listen(process.env.PORT || 3000, function () {
   console.log(`Server is running on http://localhost:${process.env.PORT || 3000} 🚀\n`);
 });
+
 
 /*
   {

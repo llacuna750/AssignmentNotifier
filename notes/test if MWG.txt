@@ -1,1 +1,2 @@
 npx -y modern-web-guidance@latest legacy-scan D:\BasicjsProject\server
+npx -y modern-web-guidance@latest legacy-scan D:\BasicjsProject\client
