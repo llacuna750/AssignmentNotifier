@@ -9,7 +9,7 @@
   --text-dark: #2c3e50;
   --bg-light: #f8f9fa;
   --status-content-border: 1px solid #e0e0ee;
-  --pharagraph-status-color: #6b7280;
+  --pharagraph-status-color: #514e4f;
 }
 
 body {
@@ -425,6 +425,17 @@ body {
   cursor: pointer;
 }
 
+.status-assignment-container .view-All a {
+  color: var(--main-blue-color);
+  text-decoration: none;
+}
+
+.status-assignment-container .view-All a:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 3px;
+}
+
 .status-assignment-container p {
   color: var(--main-blue-color);
 }
@@ -439,11 +450,24 @@ body {
   padding: 1.3rem;
 }
 
+.sample-data[data-assignment-card] {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-areas: "info side";
+  align-items: stretch;
+  column-gap: 1.25rem;
+  row-gap: 0.75rem;
+  padding: clamp(1rem, 2vw, 1.3rem);
+  border-radius: 20px;
+}
+
 .assignment-list {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
+  container: assignment-list / inline-size;
 }
 
 .status-assignment-container .assignment-empty-state {
@@ -457,6 +481,14 @@ body {
   justify-content: space-between;
 }
 
+.sample-data[data-assignment-card] > .info-status {
+  grid-area: info;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
 .logo-status,
 .sub-img-tAss-ins-due {
   display: flex;
@@ -465,6 +497,53 @@ body {
 
 .sub-img-tAss-ins-due {
   gap: 17px;
+}
+
+.sample-data[data-assignment-card] .sub-img-tAss-ins-due {
+  min-width: 0;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.assignment-card-copy {
+  display: grid;
+  min-inline-size: 0;
+  align-content: center;
+  gap: 0.2rem;
+  line-height: 1.35;
+}
+
+.assignment-card-copy .subject-title-assignment {
+  line-height: 1.35;
+}
+
+.assignment-card-copy > .assignment-countdown {
+  margin-block-start: 0.1rem;
+}
+
+.sample-data[data-assignment-card]
+  .assignment-card-copy
+  > .assignment-countdown {
+  margin-block-end: 0;
+}
+
+.assignment-side-actions {
+  grid-area: side;
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: max-content;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.assignment-side-actions .logo-status {
+  display: flex;
+  inline-size: max-content;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
 }
 
 .sub-img-tAss-ins-due > div {
@@ -533,37 +612,126 @@ h5 {
 
 .sample-data p {
   color: var(--pharagraph-status-color);
-  font-weight: 400;
+  font-weight: 350;
 }
 
-/*               Sleep pending effect   Uiverse.io by necatimertmetin           
+/*
+From Uiverse.io by necatimertmetin - https://uiverse.io/necatimertmetin/quiet-bulldog-16
+MIT License, Copyright (c) necatimertmetin (Mert Metin)
 */
 .z {
   position: absolute;
-  font-size: 32px;
+  left: 6px;
+  top: 64px;
+  font-size: 25px;
   opacity: 0;
-}
-.z-1 {
-  animation: swayUpToRight 2s ease-out infinite;
-}
-.z-2 {
-  animation: swayUpToRight 2s ease-out 0.5s infinite;
-}
-.z-3 {
-  animation: swayUpToRight 2s ease-out 1s infinite;
-}
-.z-4 {
-  animation: swayUpToRight 2s ease-out 1.5s infinite;
+  animation: none;
+  transform: translate(0, 0) rotate(0deg);
+  transition: opacity 160ms ease;
 }
 @keyframes swayUpToRight {
+  /* Start at the anchor origin, upright, and fully visible before drifting */
   0% {
     transform: translate(0, 0) rotate(0deg);
     opacity: 1;
   }
+  /* Drift 40px right and 50px up while tilting 30deg and fading out */
   100% {
-    /* default effects: transform: translate(80px, -100px) rotate(30deg); */
-    transform: translate(32px, -44px) rotate(40deg);
+    transform: translate(62px, -71px) rotate(32deg);
     opacity: 0;
+  }
+}
+
+.assignment-side-actions .status-effect {
+  position: static;
+  width: 3rem;
+  height: 2.75rem;
+  flex: 0 0 3rem;
+  overflow: visible;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.assignment-side-actions .sleep-animation {
+  position: relative;
+  width: 88px;
+  height: 104px;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.assignment-side-actions .sleep-animation-positioner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 88px;
+  height: 104px;
+  transform: translate3d(var(--sleep-x, 0px), var(--sleep-y, 0px), 0);
+  z-index: 1;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.assignment-side-actions .z {
+  color: #8b97a9;
+  font-size: 20px;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .sample-data[data-assignment-card][data-assignment-status="pending"]:hover
+    .assignment-side-actions
+    .status-effect:not([hidden]) {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sample-data[data-assignment-card][data-assignment-status="pending"]:hover
+    .assignment-side-actions
+    .z-1 {
+    animation: swayUpToRight 2s ease-out infinite;
+  }
+
+  .sample-data[data-assignment-card][data-assignment-status="pending"]:hover
+    .assignment-side-actions
+    .z-2 {
+    animation: swayUpToRight 2s ease-out 0.5s infinite;
+  }
+
+  .sample-data[data-assignment-card][data-assignment-status="pending"]:hover
+    .assignment-side-actions
+    .z-3 {
+    animation: swayUpToRight 2s ease-out 1s infinite;
+  }
+
+  .sample-data[data-assignment-card][data-assignment-status="pending"]:hover
+    .assignment-side-actions
+    .z-4 {
+    animation: swayUpToRight 2s ease-out 1.5s infinite;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .sample-data[data-assignment-card][data-assignment-status="pending"]:hover
+    .assignment-side-actions
+    .z-1 {
+    opacity: 0.8;
+  }
+
+  .assignment-side-actions .z {
+    transition: none;
   }
 }
 
@@ -572,7 +740,7 @@ h5 {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 10px;
+  gap: 0.5rem;
 }
 
 /* Icon container */
@@ -634,6 +802,22 @@ h5 {
   display: block;
 }
 
+@container assignment-list (max-width: 40rem) {
+  .sample-data[data-assignment-card] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "info"
+      "side";
+    column-gap: 0;
+  }
+
+  .sample-data[data-assignment-card] > .assignment-side-actions {
+    inline-size: 100%;
+    min-inline-size: 0;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}
 
 .subject-dialog {
   box-sizing: border-box;
@@ -684,6 +868,65 @@ h5 {
   margin: 0.25rem 0 0;
   color: var(--pharagraph-status-color);
   font-size: 0.8rem;
+}
+
+.assignment-date-help {
+  color: var(--pharagraph-status-color);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.sample-data p.assignment-countdown,
+.assignment-countdown-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.25rem 0 0;
+  color: #41658f;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.sample-data p.assignment-countdown,
+.assignment-countdown-preview {
+  transition: color 180ms ease;
+}
+
+.sample-data p.assignment-countdown {
+  min-block-size: 1.4em;
+}
+
+.assignment-countdown-label {
+  font-weight: 600;
+}
+
+.assignment-countdown-value {
+  font-weight: 500;
+}
+
+.sample-data[data-assignment-card]:not([data-assignment-status="completed"])
+  .assignment-countdown[data-countdown-state="urgent"],
+.sample-data[data-assignment-card]:not([data-assignment-status="completed"])
+  .assignment-countdown[data-countdown-state="overdue"],
+.assignment-countdown-preview[data-countdown-state="urgent"],
+.assignment-countdown-preview[data-countdown-state="overdue"] {
+  color: #b42318;
+}
+
+.assignment-countdown[data-countdown-state="invalid"] {
+  color: var(--pharagraph-status-color);
+}
+
+.assignment-countdown-preview {
+  box-sizing: border-box;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: #eff6ff;
+}
+
+.assignment-countdown-preview[hidden] {
+  display: none;
 }
 
 .subject-dialog-close {

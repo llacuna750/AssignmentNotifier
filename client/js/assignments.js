@@ -5,6 +5,7 @@ const dialogTitle = document.getElementById('assignment-dialog-title');
 const form = document.getElementById('create-assignment-form');
 const titleInput = document.getElementById('assignment-title');
 const dueDateInput = document.getElementById('assignment-due-date');
+const countdownPreview = document.getElementById('assignment-countdown-preview');
 const subjectSelect = document.getElementById('assignment-subject');
 const instructorField = document.getElementById('assignment-instructor-field');
 const instructorInput = document.getElementById('assignment-instructor');
@@ -28,11 +29,17 @@ if (
 ) {
     const allowedStatuses = new Set(['pending', 'in_progress', 'completed']);
     const pendingAssignmentIds = new Set();
+    const sleepPointerPositions = new WeakMap();
+    const reduceMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let subjects = [];
     let assignments = [];
     let editingAssignment = null;
     let isSaving = false;
     let feedbackTimer = 0;
+    let countdownInterval = 0;
+    let countdownRefreshVersion = 0;
+    let countdownApiPromise = null;
+    let countdownApi = null;
 
     async function requestJson(path, options = {}) {
         const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -120,22 +127,260 @@ if (
         }
     }
 
-    function toDateInputValue(value) {
-        const match = String(value ?? '').match(/^(\d{4}-\d{2}-\d{2})/);
-        return match ? match[1] : '';
+    function toDateTimeInputValue(value) {
+        const match = String(value ?? '').trim().match(
+            /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/,
+        );
+        if (!match) return '';
+
+        const [, date, hours, minutes, seconds] = match;
+        if (!hours) return `${date}T23:59:59`;
+        return `${date}T${hours}:${minutes}:${seconds || '00'}`;
+    }
+
+    function toDatabaseDateTime(value) {
+        const inputValue = toDateTimeInputValue(value);
+        return inputValue ? inputValue.replace('T', ' ') : '';
+    }
+
+    function toDateTime(value) {
+        const inputValue = toDateTimeInputValue(value);
+        const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(inputValue);
+        if (!match) return null;
+
+        const [, year, month, day, hours, minutes, seconds] = match.map(Number);
+        const date = new Date(0);
+        date.setFullYear(year, month - 1, day);
+        date.setHours(hours, minutes, seconds, 0);
+        if (
+            date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day ||
+            date.getHours() !== hours || date.getMinutes() !== minutes || date.getSeconds() !== seconds
+        ) return null;
+        return date;
     }
 
     function formatDueDate(value) {
-        const dateValue = toDateInputValue(value);
-        const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
-        if (!dateParts) return 'Date not set';
+        const localDate = toDateTime(value);
+        if (!localDate) return 'Date not set';
 
-        const localDate = new Date(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3]));
         return new Intl.DateTimeFormat(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
+            dateStyle: 'medium',
+            timeStyle: 'medium',
         }).format(localDate);
+    }
+
+    function createCountdownElement(dateValue, format = 'compact') {
+        const countdown = document.createElement('p');
+        countdown.className = 'assignment-countdown';
+        countdown.dataset.assignmentCountdown = '';
+        countdown.dataset.countdownDate = toDateTimeInputValue(dateValue);
+        countdown.dataset.countdownFormat = format;
+        countdown.setAttribute('role', 'timer');
+        countdown.setAttribute('aria-live', 'off');
+
+        const label = document.createElement('span');
+        label.className = 'assignment-countdown-label';
+        label.dataset.countdownLabel = '';
+
+        const value = document.createElement('span');
+        value.className = 'assignment-countdown-value';
+        value.dataset.countdownValue = '';
+
+        countdown.append(label, value);
+        return countdown;
+    }
+
+    function stopCountdownInterval() {
+        if (!countdownInterval) return;
+        window.clearInterval(countdownInterval);
+        countdownInterval = 0;
+    }
+
+    async function loadCountdownApi() {
+        if (countdownApi) return countdownApi;
+        if (countdownApiPromise) return countdownApiPromise;
+
+        countdownApiPromise = (async () => {
+            let temporal = globalThis.Temporal;
+            let DurationFormat = globalThis.Intl?.DurationFormat;
+
+            if (!temporal || !DurationFormat) {
+                try {
+                    const polyfill = await import('../../node_modules/temporal-polyfill/index.js');
+                    temporal ||= polyfill.Temporal;
+                    DurationFormat ||= polyfill.Intl?.DurationFormat;
+                } catch {
+                    // Native Temporal still works with a compact fallback formatter.
+                }
+            }
+
+            if (!temporal) return null;
+
+            const formatters = {};
+            if (DurationFormat) {
+                for (const style of ['narrow', 'long']) {
+                    try {
+                        formatters[style] = new DurationFormat(undefined, {
+                            style,
+                            days: 'numeric',
+                            daysDisplay: 'always',
+                            hours: 'numeric',
+                            hoursDisplay: 'always',
+                            minutes: 'numeric',
+                            minutesDisplay: 'always',
+                            seconds: 'numeric',
+                            secondsDisplay: 'always',
+                        });
+                    } catch {
+                        // The fallback below preserves all four units if needed.
+                    }
+                }
+            }
+
+            countdownApi = { temporal, formatters };
+            return countdownApi;
+        })();
+
+        return countdownApiPromise;
+    }
+
+    function getCountdownDeadline(dateValue, temporal) {
+        const dateTime = toDateTimeInputValue(dateValue);
+        const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})$/.exec(dateTime);
+        if (!match) return null;
+
+        const now = temporal.Now.zonedDateTimeISO();
+        const localDateTime = temporal.PlainDate.from(match[1]).toPlainDateTime(match[2]);
+        return localDateTime.toZonedDateTime(now.timeZoneId);
+    }
+
+    function formatCountdownDuration(duration, formatters, style) {
+        const formatter = formatters[style];
+        if (formatter) return formatter.format(duration);
+
+        const { days = 0, hours = 0, minutes = 0, seconds = 0 } = duration;
+        if (style === 'long') {
+            const parts = [
+                [days, 'day'],
+                [hours, 'hour'],
+                [minutes, 'minute'],
+                [seconds, 'second'],
+            ];
+            return parts.map(([amount, unit]) => `${amount} ${unit}${amount === 1 ? '' : 's'}`).join(', ');
+        }
+
+        return `${days}d ${hours}h ${minutes}m ${seconds}s`;
+    }
+
+    function updateCountdownElements(api) {
+        const countdowns = [...document.querySelectorAll('[data-assignment-countdown]')]
+            .filter((node) => node.isConnected && !node.hidden);
+        let hasFutureDeadline = false;
+
+        for (const countdown of countdowns) {
+            const label = countdown.querySelector('[data-countdown-label]');
+            const value = countdown.querySelector('[data-countdown-value]');
+            if (!label || !value) continue;
+
+            const assignmentCard = countdown.closest('[data-assignment-card]');
+            if (assignmentCard?.dataset.assignmentStatus === 'completed') {
+                countdown.dataset.countdownState = 'completed';
+                label.textContent = '';
+                value.textContent = '';
+                continue;
+            }
+
+            let deadline;
+            try {
+                deadline = getCountdownDeadline(countdown.dataset.countdownDate, api.temporal);
+            } catch {
+                deadline = null;
+            }
+
+            if (!deadline) {
+                countdown.dataset.countdownState = 'invalid';
+                label.textContent = countdown.dataset.countdownFormat === 'long'
+                    ? 'Choose a valid due date.'
+                    : 'Due date unavailable';
+                value.textContent = '';
+                continue;
+            }
+
+            const now = api.temporal.Now.zonedDateTimeISO(deadline.timeZoneId);
+            if (api.temporal.ZonedDateTime.compare(now, deadline) >= 0) {
+                countdown.dataset.countdownState = 'overdue';
+                label.textContent = 'Overdue';
+                value.textContent = '';
+                continue;
+            }
+
+            const urgencyLimit = now.add({ hours: 24 });
+            const state = api.temporal.ZonedDateTime.compare(deadline, urgencyLimit) <= 0
+                ? 'urgent'
+                : 'running';
+            countdown.dataset.countdownState = state;
+
+            const remaining = now.until(deadline, {
+                largestUnit: 'day',
+                smallestUnit: 'second',
+                roundingMode: 'ceil',
+            });
+
+            label.textContent = 'Due in';
+            value.textContent = formatCountdownDuration(
+                remaining,
+                api.formatters,
+                countdown.dataset.countdownFormat === 'long' ? 'long' : 'narrow',
+            );
+            hasFutureDeadline = true;
+        }
+
+        return hasFutureDeadline;
+    }
+
+    function refreshCountdownManager() {
+        const refreshVersion = ++countdownRefreshVersion;
+        stopCountdownInterval();
+
+        const hasCountdowns = [...document.querySelectorAll('[data-assignment-countdown]')]
+            .some((node) => node.isConnected && !node.hidden);
+        if (!hasCountdowns) return;
+
+        void loadCountdownApi().then((api) => {
+            if (refreshVersion !== countdownRefreshVersion) return;
+            if (!api) {
+                for (const countdown of document.querySelectorAll('[data-assignment-countdown]')) {
+                    if (!countdown.isConnected || countdown.hidden) continue;
+                    countdown.dataset.countdownState = 'invalid';
+                    const label = countdown.querySelector('[data-countdown-label]');
+                    const value = countdown.querySelector('[data-countdown-value]');
+                    if (label) label.textContent = 'Countdown unavailable';
+                    if (value) value.textContent = '';
+                }
+                return;
+            }
+
+            const hasFutureDeadline = updateCountdownElements(api);
+            if (!hasFutureDeadline) return;
+
+            countdownInterval = window.setInterval(() => {
+                if (refreshVersion !== countdownRefreshVersion) {
+                    stopCountdownInterval();
+                    return;
+                }
+
+                if (!updateCountdownElements(api)) stopCountdownInterval();
+            }, 1000);
+        });
+    }
+
+    function updateCountdownPreview() {
+        if (!countdownPreview) return;
+
+        const dateValue = dueDateInput.value;
+        countdownPreview.dataset.countdownDate = dateValue;
+        countdownPreview.hidden = !dateValue;
+        refreshCountdownManager();
     }
 
     function getStatusLabel(status) {
@@ -194,6 +439,24 @@ if (
         return actions;
     }
 
+    function positionSleepContainer(card, clientX, clientY) {
+        if (card.dataset.assignmentStatus !== 'pending') return;
+        const sleepAnimation = card.querySelector('.sleep-animation');
+        if (!sleepAnimation) return;
+
+        const cardRect = card.getBoundingClientRect();
+        const pointerX = clientX - cardRect.left - card.clientLeft;
+        const pointerY = clientY - cardRect.top - card.clientTop;
+
+        card.style.setProperty('--sleep-x', `${(pointerX + 8).toFixed(1)}px`);
+        card.style.setProperty('--sleep-y', `${(pointerY - 52).toFixed(1)}px`);
+    }
+
+    function clearSleepContainerPosition(card) {
+        card.style.removeProperty('--sleep-x');
+        card.style.removeProperty('--sleep-y');
+    }
+
     function createAssignmentCard(assignment) {
         const subject = getSubjectFor(assignment);
         const status = normalizeStatus(assignment.status);
@@ -219,6 +482,7 @@ if (
         }, { once: true });
 
         const copy = document.createElement('div');
+        copy.className = 'assignment-card-copy';
         const title = document.createElement('h5');
         title.className = 'subject-title-assignment';
         const assignmentTitle = assignment.title || 'Untitled assignment';
@@ -235,6 +499,9 @@ if (
         dueDate.append(dueDateLabel, formatDueDate(assignment.due_date));
 
         copy.append(title, instructor, dueDate);
+        if (status !== 'completed') {
+            copy.append(createCountdownElement(assignment.due_date));
+        }
         assignmentCopy.append(subjectImage, copy);
 
         const logoStatus = document.createElement('div');
@@ -246,13 +513,16 @@ if (
         statusEffect.hidden = status !== 'pending';
         const sleepAnimation = document.createElement('div');
         sleepAnimation.className = 'sleep-animation';
+        const sleepPositioner = document.createElement('div');
+        sleepPositioner.className = 'sleep-animation-positioner';
         for (let index = 1; index <= 4; index += 1) {
             const z = document.createElement('div');
             z.className = `z z-${index}`;
             z.textContent = 'Z';
             sleepAnimation.append(z);
         }
-        statusEffect.append(sleepAnimation);
+        sleepPositioner.append(sleepAnimation);
+        statusEffect.append(sleepPositioner);
 
         const statusBadge = document.createElement('div');
         statusBadge.className = 'clock-icon-pending';
@@ -267,13 +537,18 @@ if (
         statusLabel.append(statusText);
         statusBadge.append(statusIcon, statusLabel);
         logoStatus.append(statusEffect, statusBadge);
-        info.append(assignmentCopy, logoStatus);
+        info.append(assignmentCopy);
+
+        const sideActions = document.createElement('div');
+        sideActions.className = 'assignment-side-actions';
+        sideActions.append(logoStatus);
 
         const actions = document.createElement('div');
         actions.className = 'start-action';
         actions.append(...createAssignmentActions(assignment));
+        sideActions.append(actions);
 
-        card.append(info, actions);
+        card.append(info, sideActions);
         return card;
     }
 
@@ -316,6 +591,7 @@ if (
             for (const assignment of assignments) list.append(createAssignmentCard(assignment));
         }
         updateAssignmentStats();
+        refreshCountdownManager();
     }
 
     function showFeedback(message) {
@@ -348,8 +624,29 @@ if (
 
             const statusEffect = card.querySelector('.status-effect');
             if (statusEffect) statusEffect.hidden = status !== 'pending';
+            if (status !== 'pending') clearSleepContainerPosition(card);
+            if (status === 'pending' && card.matches(':hover')) {
+                const pointer = sleepPointerPositions.get(card);
+                if (pointer) {
+                    positionSleepContainer(card, pointer.clientX, pointer.clientY);
+                }
+            }
+
+            const copy = card.querySelector('.sub-img-tAss-ins-due > div');
+            let countdown = card.querySelector('[data-assignment-countdown]');
+            if (status === 'completed') {
+                countdown?.remove();
+            } else {
+                if (!countdown && copy) {
+                    const dueDate = copy.querySelector('.due-date');
+                    countdown = createCountdownElement(assignment.due_date);
+                    dueDate?.after(countdown);
+                }
+                if (countdown) countdown.dataset.countdownDate = toDateTimeInputValue(assignment.due_date);
+            }
         }
         updateAssignmentStats();
+        refreshCountdownManager();
     }
 
     function updateAssignmentActionsInCards(assignment) {
@@ -372,6 +669,7 @@ if (
             }
             if (!list.querySelector('[data-assignment-card]')) list.replaceChildren(createEmptyState());
         }
+        refreshCountdownManager();
     }
 
     function createSampleAssignment() {
@@ -445,7 +743,7 @@ if (
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 title: updatedValues.title,
-                due_date: toDateInputValue(updatedValues.due_date),
+                due_date: toDatabaseDateTime(updatedValues.due_date),
                 subject_id: Number(updatedValues.subject_id),
                 status: updatedValues.status,
             }),
@@ -528,8 +826,9 @@ if (
         statusField.hidden = !assignment;
         statusSelect.value = assignment ? normalizeStatus(assignment.status) : 'pending';
         titleInput.value = assignment?.title || '';
-        dueDateInput.value = toDateInputValue(assignment?.due_date);
+        dueDateInput.value = toDateTimeInputValue(assignment?.due_date);
         dialog.showModal();
+        updateCountdownPreview();
         titleInput.focus();
 
         try {
@@ -569,7 +868,7 @@ if (
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 title: values.title,
-                due_date: values.due_date,
+                due_date: toDatabaseDateTime(values.due_date),
                 subject_id: Number(subject.id),
             }),
         });
@@ -593,6 +892,7 @@ if (
 
     openButton.addEventListener('click', () => { void openAssignmentDialog(); });
     subjectSelect.addEventListener('change', showInstructorForSelectedSubject);
+    dueDateInput.addEventListener('input', updateCountdownPreview);
     titleInput.addEventListener('input', () => titleInput.setCustomValidity(''));
 
     form.addEventListener('submit', async (event) => {
@@ -659,6 +959,11 @@ if (
 
     dialog.addEventListener('close', () => {
         form.reset();
+        if (countdownPreview) {
+            countdownPreview.hidden = true;
+            countdownPreview.dataset.countdownDate = '';
+        }
+        refreshCountdownManager();
         dialogStatus.textContent = '';
         titleInput.setCustomValidity('');
         editingAssignment = null;
@@ -703,6 +1008,39 @@ if (
                     break;
             }
         });
+    });
+
+    document.addEventListener('pointerover', (event) => {
+        if (!(event.target instanceof Element) || event.pointerType === 'touch') return;
+        const card = event.target.closest('[data-assignment-card]');
+        if (!card) return;
+        if (event.relatedTarget instanceof Node && card.contains(event.relatedTarget)) return;
+
+        const pointer = { clientX: event.clientX, clientY: event.clientY };
+        sleepPointerPositions.set(card, pointer);
+        if (card.dataset.assignmentStatus === 'pending') {
+            positionSleepContainer(card, pointer.clientX, pointer.clientY);
+        }
+    });
+
+    document.addEventListener('pointermove', (event) => {
+        if (!(event.target instanceof Element) || event.pointerType === 'touch') return;
+        const card = event.target.closest('[data-assignment-card]');
+        if (!card) return;
+
+        const pointer = { clientX: event.clientX, clientY: event.clientY };
+        sleepPointerPositions.set(card, pointer);
+        if (reduceMotionPreference.matches) return;
+        positionSleepContainer(card, pointer.clientX, pointer.clientY);
+    });
+
+    document.addEventListener('pointerout', (event) => {
+        if (!(event.target instanceof Element) || event.pointerType === 'touch') return;
+        const card = event.target.closest('[data-assignment-card]');
+        if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) return;
+
+        sleepPointerPositions.delete(card);
+        clearSleepContainerPosition(card);
     });
 
     void initializeAssignments();

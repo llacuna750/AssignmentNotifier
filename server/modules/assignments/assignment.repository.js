@@ -10,7 +10,8 @@ import pool from "../../config/database.js";
 
 async function findAll(userId) {
   const [allAssignment] = await pool.execute(
-    `SELECT assignments.id, assignments.title, assignments.due_date,
+    `SELECT assignments.id, assignments.title,
+            DATE_FORMAT(assignments.due_date, '%Y-%m-%d %H:%i:%s') AS due_date,
             assignments.status, assignments.subject_id, assignments.created_at
        FROM assignments
        INNER JOIN subjects ON subjects.id = assignments.subject_id
@@ -23,7 +24,8 @@ async function findAll(userId) {
 
 async function findByIdForUser(id, userId) {
   const [assignmentSelected] = await pool.execute(
-    `SELECT assignments.id, assignments.title, assignments.due_date,
+    `SELECT assignments.id, assignments.title,
+            DATE_FORMAT(assignments.due_date, '%Y-%m-%d %H:%i:%s') AS due_date,
             assignments.status, assignments.subject_id, assignments.created_at
        FROM assignments
        INNER JOIN subjects ON subjects.id = assignments.subject_id

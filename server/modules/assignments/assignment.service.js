@@ -25,23 +25,37 @@ function parsePositiveId(value, label) {
 
 function parseDueDate(value) {
   if (typeof value !== "string") {
-    throw createError("A valid due date is required.", 400);
+    throw createError("A valid due date and time are required.", 400);
   }
 
-  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!parts) throw createError("A valid due date is required.", 400);
+  const parts = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(value);
+  if (!parts) throw createError("A valid due date and time are required.", 400);
 
-  const [year, month, day] = parts.slice(1).map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
+  const [year, month, day, rawHours, rawMinutes, rawSeconds] = parts.slice(1).map((part) => (
+    part === undefined ? undefined : Number(part)
+  ));
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
   if (
     date.getUTCFullYear() !== year ||
     date.getUTCMonth() !== month - 1 ||
     date.getUTCDate() !== day
   ) {
-    throw createError("A valid due date is required.", 400);
+    throw createError("A valid due date and time are required.", 400);
   }
 
-  return value;
+  const hasTime = rawHours !== undefined;
+  const hours = hasTime ? rawHours : 23;
+  const minutes = hasTime ? rawMinutes : 59;
+  const seconds = hasTime ? (rawSeconds ?? 0) : 59;
+  if (hours > 23 || minutes > 59 || seconds > 59) {
+    throw createError("Enter a valid due time.", 400);
+  }
+
+  const datePart = `${parts[1]}-${parts[2]}-${parts[3]}`;
+  const timePart = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+  return `${datePart} ${timePart}`;
 }
 
 // Retrieve all assignments
@@ -56,11 +70,17 @@ async function getAssignmentById(id, userId) {
 }
 
 async function createAssignment(params, userId) {
-  const { title, due_date, subject_id } = params || {};
+  const { title: rawTitle, due_date: rawDueDate, subject_id: rawSubjectId } = params || {};
+  const title = typeof rawTitle === "string" ? rawTitle.trim() : "";
+  if (!title || title.length > 150) {
+    throw createError("Title must be between 1 and 150 characters.", 400);
+  }
+  const dueDate = parseDueDate(rawDueDate);
+  const subjectId = parsePositiveId(rawSubjectId, "Subject ID");
   const assignmentCreate = await AssignmentRepository.createForUser(
     title,
-    due_date,
-    subject_id,
+    dueDate,
+    subjectId,
     userId,
   );
 

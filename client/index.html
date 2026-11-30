@@ -24,39 +24,45 @@
                     </div>
                 </div>
 
-                <nav class="home-assTask-calender" id="home-assTask-calender" aria-label="Main navigation">
-                    <a class="sidebar-link" href="#dashboard" data-view-link="dashboard" aria-label="Dashboard"
-                        aria-current="page">
-                        <div class="dashboardIcon hvr-bounce-in">
-                            <img src="./images/dashboard.svg" alt="" />
-                            <p class="hide-hamburger-menu">Dashboard</p>
-                        </div>
-                    </a>
-                    <a class="sidebar-link" href="#all-assignments" data-view-link="all-assignments"
-                        aria-label="All Assignments">
-                        <div class="AssignmentTask hvr-bounce-in">
-                            <img src="./images/AssignmentTask.svg" alt="" />
-                            <p class="hide-hamburger-menu">All Assignments</p>
-                        </div>
-                    </a>
-                    <a class="sidebar-link" href="#calendar" data-view-link="calendar" aria-label="Calendar">
-                        <div class="calendarSvg hvr-bounce-in">
-                            <img src="./images/calendar.svg" alt="" />
-                            <p class="hide-hamburger-menu">Calendar</p>
-                        </div>
-                    </a>
-                    <button class="sidebar-link sidebar-signout" id="sign-out" type="button" aria-label="Sign out">
-                        <div class="signout-action hvr-bounce-in">
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M10 17l5-5-5-5" />
-                                <path d="M15 12H3" />
-                                <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-                            </svg>
-                            <p class="hide-hamburger-menu">Sign out</p>
-                        </div>
-                    </button>
-                </nav>
+                <div class="navs">
+
+                    <nav class="home-assTask-calender" id="home-assTask-calender" aria-label="Main navigation">
+                        <a class="sidebar-link" href="#dashboard" data-view-link="dashboard" aria-label="Dashboard"
+                            aria-current="page">
+                            <div class="dashboardIcon hvr-bounce-in">
+                                <img src="./images/dashboard.svg" alt="" />
+                                <p class="hide-hamburger-menu">Dashboard</p>
+                            </div>
+                        </a>
+                        <a class="sidebar-link" href="#all-assignments" data-view-link="all-assignments"
+                            aria-label="All Assignments">
+                            <div class="AssignmentTask hvr-bounce-in">
+                                <img src="./images/AssignmentTask.svg" alt="" />
+                                <p class="hide-hamburger-menu">All Assignments</p>
+                            </div>
+                        </a>
+                        <a class="sidebar-link" href="#calendar" data-view-link="calendar" aria-label="Calendar">
+                            <div class="calendarSvg hvr-bounce-in">
+                                <img src="./images/calendar.svg" alt="" />
+                                <p class="hide-hamburger-menu">Calendar</p>
+                            </div>
+                        </a>
+                        <button class="sidebar-link sidebar-signout" id="sign-out" type="button" aria-label="Sign out">
+                            <div class="signout-action hvr-bounce-in">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M10 17l5-5-5-5" />
+                                    <path d="M15 12H3" />
+                                    <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                                </svg>
+                                <p class="hide-hamburger-menu">Sign out</p>
+                            </div>
+                        </button>
+                    </nav>
+
+                    <nav>
+                    </nav>
+                </div>
                 <p class="sidebar-signout-status" id="sign-out-status" role="status" aria-live="polite"></p>
             </div>
         </div>
@@ -110,10 +116,12 @@
 
                 <div class="status-assignment-container">
                     <div class="view-All">
-                        <p class="hvr-bob">View All</p>
+                        <a class="hvr-bob" href="#all-assignments" data-view-link="all-assignments">
+                            View All
+                        </a>
                     </div>
-                    <p class="assignment-feedback" id="dashboard-assignment-feedback" role="status"
-                        aria-live="polite"></p>
+                    <p class="assignment-feedback" id="dashboard-assignment-feedback" role="status" aria-live="polite">
+                    </p>
                     <div class="assignment-list" id="dashboard-assignment-list" aria-live="polite"></div>
                 </div>
             </section>
@@ -127,8 +135,7 @@
                 </div>
 
                 <div class="status-assignment-container">
-                    <p class="assignment-feedback" id="all-assignment-feedback" role="status"
-                        aria-live="polite"></p>
+                    <p class="assignment-feedback" id="all-assignment-feedback" role="status" aria-live="polite"></p>
                     <div class="assignment-list" id="all-assignment-list" aria-live="polite"></div>
                 </div>
             </section>
@@ -153,7 +160,8 @@
                 <div class="subject-dialog-header">
                     <div>
                         <h2 id="assignment-dialog-title">Create Assignment</h2>
-                        <p class="assignment-dialog-description">Add an assignment and choose its due date and subject.</p>
+                        <p class="assignment-dialog-description">Add an assignment and choose its due date and subject.
+                        </p>
                     </div>
                     <button class="subject-dialog-close" type="button" data-close-assignment-dialog
                         aria-label="Close dialog">&times;</button>
@@ -167,7 +175,17 @@
 
                 <div class="subject-field">
                     <label for="assignment-due-date">Due date</label>
-                    <input id="assignment-due-date" name="due_date" type="date" required />
+                    <input id="assignment-due-date" name="due_date" type="datetime-local" step="1" autocomplete="off"
+                        aria-describedby="assignment-due-date-help assignment-countdown-preview" required />
+                    <span class="assignment-date-help" id="assignment-due-date-help">
+                        Choose a local time down to the second. Your browser may display AM/PM or a 24-hour clock.
+                    </span>
+                    <p class="assignment-countdown assignment-countdown-preview" id="assignment-countdown-preview"
+                        data-assignment-countdown data-countdown-format="long" data-countdown-date="" role="timer"
+                        aria-live="off" hidden>
+                        <span class="assignment-countdown-label" data-countdown-label></span>
+                        <span class="assignment-countdown-value" data-countdown-value></span>
+                    </p>
                 </div>
 
                 <div class="subject-field">
@@ -191,8 +209,7 @@
                     </select>
                 </div>
 
-                <p class="subject-dialog-status" id="assignment-dialog-status" role="status"
-                    aria-live="polite"></p>
+                <p class="subject-dialog-status" id="assignment-dialog-status" role="status" aria-live="polite"></p>
 
                 <div class="subject-dialog-actions">
                     <button class="subject-cancel" type="button" data-close-assignment-dialog>Cancel</button>
