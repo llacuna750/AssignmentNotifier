@@ -52,6 +52,8 @@ const initassignmentTable = `
       title varchar(150) not null,
       due_date datetime not null,
       status enum('pending', 'in_progress', 'completed') default 'pending',
+      started_at datetime null default null,
+      time_spent_seconds int unsigned not null default 0,
       subject_id int,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   

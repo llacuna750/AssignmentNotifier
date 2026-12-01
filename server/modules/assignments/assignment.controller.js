@@ -78,6 +78,24 @@ async function updateAssignment(req, res, next) {
   }
 }
 
+async function changeAssignmentActivity(req, res, next) {
+  try {
+    const result = await AssignmentService.changeAssignmentActivity(
+      req.body,
+      req.params.id,
+      req.user.id,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Assignment activity updated successfully.",
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function deleteAssignment(req, res, next) {
   try {
     await AssignmentService.deleteAssignmentById(
@@ -94,4 +112,11 @@ async function deleteAssignment(req, res, next) {
   }
 }
 
-export { getAll, getById, addAssignment, updateAssignment, deleteAssignment };
+export {
+  getAll,
+  getById,
+  addAssignment,
+  updateAssignment,
+  changeAssignmentActivity,
+  deleteAssignment,
+};

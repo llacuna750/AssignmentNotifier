@@ -8,6 +8,8 @@
 
 import * as AssignmentRepository from "./assignment.repository.js";
 
+const appTimeZone = "Asia/Manila";
+
 const createError = (message, statusCode) => {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -58,9 +60,27 @@ function parseDueDate(value) {
   return `${datePart} ${timePart}`;
 }
 
+function getLocalNow() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    calendar: "gregory",
+    numberingSystem: "latn",
+    timeZone: appTimeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second}`;
+}
+
 // Retrieve all assignments
 async function getAllAssignments(userId) {
-  return await AssignmentRepository.findAll(userId);
+  return await AssignmentRepository.findAll(userId, getLocalNow());
 }
 
 // Retrieve assignment by ID
@@ -104,6 +124,7 @@ async function updateAssignment(params, assignmentId, userId) {
   if (!allowedStatuses.has(status)) {
     throw createError("Status must be pending, in_progress, or completed.", 400);
   }
+  const localNow = getLocalNow(params?.time_zone);
 
   const updatedAssignment = await AssignmentRepository.updateForUser(
     id,
@@ -112,12 +133,34 @@ async function updateAssignment(params, assignmentId, userId) {
     subjectId,
     status,
     userId,
+    localNow,
   );
 
   if (!updatedAssignment) {
     throw createError("Assignment or subject not found for this account.", 404);
   }
 
+  return updatedAssignment;
+}
+
+async function changeAssignmentActivity(params, assignmentId, userId) {
+  const id = parsePositiveId(assignmentId, "Assignment ID");
+  const action = params?.action;
+  if (!["start", "pause", "complete"].includes(action)) {
+    throw createError("Activity action must be start, pause, or complete.", 400);
+  }
+
+  const localNow = getLocalNow();
+  const updatedAssignment = await AssignmentRepository.changeActivityForUser(
+    id,
+    userId,
+    action,
+    localNow,
+  );
+
+  if (!updatedAssignment) {
+    throw createError("Assignment not found for this account.", 404);
+  }
   return updatedAssignment;
 }
 
@@ -143,5 +186,6 @@ export {
   getAssignmentById,
   createAssignment,
   updateAssignment,
+  changeAssignmentActivity,
   deleteAssignmentById,
 };

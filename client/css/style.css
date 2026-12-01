@@ -506,19 +506,32 @@ body {
 }
 
 .assignment-card-copy {
-  display: grid;
+  display: flex;
   min-inline-size: 0;
-  align-content: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 0.2rem;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .assignment-card-copy .subject-title-assignment {
+  font-size: 0.95rem;
+  font-weight: 700;
   line-height: 1.35;
 }
 
+.assignment-card-copy .instructor,
+.assignment-card-copy .due-date {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.assignment-card-copy .due-date {
+  margin-block-start: 0.15rem;
+}
+
 .assignment-card-copy > .assignment-countdown {
-  margin-block-start: 0.1rem;
+  margin-block-start: 0.05rem;
 }
 
 .sample-data[data-assignment-card]
@@ -897,8 +910,44 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   min-block-size: 1.4em;
 }
 
+.sample-data p.assignment-time-spent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.1rem 0 0;
+  color: #41658f;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.assignment-time-spent[hidden] {
+  display: none;
+}
+
+.assignment-time-spent [data-activity-timer-label] {
+  font-weight: 600;
+}
+
+.assignment-time-spent [data-activity-start-label] {
+  margin-inline-start: 0.5rem;
+  font-weight: 600;
+}
+
+.assignment-time-spent [data-activity-timer-value] {
+  font-weight: 500;
+}
+
+.assignment-time-spent [data-activity-start-value] {
+  font-weight: 500;
+}
+
 .assignment-countdown-label {
   font-weight: 600;
+}
+
+.assignment-countdown[data-countdown-state="overdue"] .assignment-countdown-label {
+  font-weight: 700;
 }
 
 .assignment-countdown-value {
