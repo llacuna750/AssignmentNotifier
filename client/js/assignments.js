@@ -1,9 +1,21 @@
+import { createCalendarView, parsePhtDueDate } from './calendar.js';
+
 const apiBaseUrl = 'http://localhost:3000';
 const appTimeZone = 'Asia/Manila';
 const openButton = document.getElementById('open-assignment-dialog');
 const dialog = document.getElementById('assignment-dialog');
 const dialogTitle = document.getElementById('assignment-dialog-title');
 const form = document.getElementById('create-assignment-form');
+const assignmentDetailsDialog = document.getElementById('assignment-details-dialog');
+const assignmentDetailsTitle = document.getElementById('assignment-details-title');
+const assignmentDetailsStatus = document.getElementById('assignment-details-status');
+const assignmentDetailSubject = document.querySelector('[data-assignment-detail="subject"]');
+const assignmentDetailInstructor = document.querySelector('[data-assignment-detail="instructor"]');
+const assignmentDetailDueDate = document.querySelector('[data-assignment-detail="due-date"]');
+const assignmentDetailStatus = document.querySelector('[data-assignment-detail="status"]');
+const assignmentDetailStartedAt = document.querySelector('[data-assignment-detail="started-at"]');
+const assignmentDetailCompletedAt = document.querySelector('[data-assignment-detail="completed-at"]');
+const assignmentDetailTimeSpent = document.querySelector('[data-assignment-detail="time-spent"]');
 const titleInput = document.getElementById('assignment-title');
 const dueDateInput = document.getElementById('assignment-due-date');
 const countdownPreview = document.getElementById('assignment-countdown-preview');
@@ -24,7 +36,11 @@ const assignmentLists = [
 ].filter(Boolean);
 
 if (
-    openButton && dialog && dialogTitle && form && titleInput && dueDateInput && subjectSelect &&
+    openButton && dialog && dialogTitle && form && assignmentDetailsDialog && assignmentDetailsTitle &&
+    assignmentDetailsStatus && assignmentDetailSubject && assignmentDetailInstructor && assignmentDetailDueDate &&
+    assignmentDetailStatus &&
+    assignmentDetailStartedAt && assignmentDetailCompletedAt && assignmentDetailTimeSpent &&
+    titleInput && dueDateInput && subjectSelect &&
     instructorField && instructorInput && statusField && statusSelect && dialogStatus && submitButton &&
     assignmentLists.length
 ) {
@@ -41,6 +57,12 @@ if (
     let countdownRefreshVersion = 0;
     let countdownApiPromise = null;
     let countdownApi = null;
+    const calendarView = createCalendarView({
+        getAssignments: () => assignments,
+        getSubjectFor,
+        getAssignmentStatus: getCalendarAssignmentStatus,
+        openAssignmentDetails,
+    });
 
     async function requestJson(path, options = {}) {
         const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -316,20 +338,32 @@ if (
     function formatStartedAt(value) {
         if (!value) return '';
         const temporal = countdownApi?.temporal;
-        if (!temporal) return '';
-        try {
-            const startValue = String(value).replace(' ', 'T');
-            const instant = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(startValue)
-                ? temporal.Instant.from(startValue)
-                : temporal.PlainDateTime.from(startValue).toZonedDateTime(appTimeZone).toInstant();
-            return new Intl.DateTimeFormat('en-PH', {
-                timeZone: appTimeZone,
-                dateStyle: 'medium',
-                timeStyle: 'medium',
-            }).format(new Date(Number(instant.epochMilliseconds))) + ' PHT';
-        } catch {
-            return '';
+        const startValue = String(value).replace(' ', 'T');
+        const hasTimeZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(startValue);
+        let startedDate = null;
+
+        if (temporal) {
+            try {
+                const instant = hasTimeZone
+                    ? temporal.Instant.from(startValue)
+                    : temporal.PlainDateTime.from(startValue).toZonedDateTime(appTimeZone).toInstant();
+                startedDate = new Date(Number(instant.epochMilliseconds));
+            } catch {
+                // Fall back to the native Date parser for a valid server timestamp.
+            }
         }
+
+        if (!startedDate || !Number.isFinite(startedDate.getTime())) {
+            const serialized = hasTimeZone ? startValue : `${startValue}+08:00`;
+            startedDate = new Date(serialized);
+        }
+        if (!Number.isFinite(startedDate.getTime())) return '';
+
+        return new Intl.DateTimeFormat('en-PH', {
+            timeZone: appTimeZone,
+            dateStyle: 'medium',
+            timeStyle: 'medium',
+        }).format(startedDate) + ' PHT';
     }
 
     function getSecondsSinceStart(assignment, now = Date.now()) {
@@ -633,24 +667,21 @@ if (
         return button;
     }
 
-    function getAssignmentDeadlineState(assignment) {
-        const temporal = countdownApi?.temporal;
-        if (temporal) {
-            let deadline;
-            try {
-                deadline = getCountdownDeadline(assignment.due_date, temporal);
-            } catch {
-                deadline = null;
-            }
-            if (deadline) {
-                const now = temporal.Now.zonedDateTimeISO(appTimeZone);
-                return temporal.ZonedDateTime.compare(now, deadline) >= 0 ? 'overdue' : 'upcoming';
-            }
-        }
+    function getAssignmentDeadlineState(assignment, now = Date.now()) {
+        const deadline = parsePhtDueDate(assignment.due_date);
+        if (!deadline) return 'invalid';
+        return now >= deadline.instant.getTime() ? 'overdue' : 'upcoming';
+    }
 
-        const localDeadline = toDateTime(assignment.due_date);
-        if (!localDeadline) return 'invalid';
-        return Date.now() >= localDeadline.getTime() ? 'overdue' : 'upcoming';
+    function getCalendarAssignmentStatus(assignment, now = Date.now()) {
+        const status = normalizeStatus(assignment.status);
+        if (status === 'pending' && getAssignmentDeadlineState(assignment, now) === 'overdue') {
+            return { label: 'Overdue', className: 'overdue' };
+        }
+        return {
+            label: getStatusLabel(status),
+            className: status.replace('_', '-'),
+        };
     }
 
     function canStartAssignment(assignment) {
@@ -736,7 +767,18 @@ if (
         const title = document.createElement('h5');
         title.className = 'subject-title-assignment';
         const assignmentTitle = assignment.title || 'Untitled assignment';
-        title.textContent = subject?.title ? `${subject.title}: ${assignmentTitle}` : assignmentTitle;
+        const displayedTitle = subject?.title ? `${subject.title}: ${assignmentTitle}` : assignmentTitle;
+        if (status === 'completed') {
+            const detailsTrigger = document.createElement('button');
+            detailsTrigger.type = 'button';
+            detailsTrigger.className = 'assignment-details-trigger';
+            detailsTrigger.dataset.assignmentDetailsTrigger = '';
+            detailsTrigger.setAttribute('aria-label', `View details for ${displayedTitle}`);
+            detailsTrigger.textContent = displayedTitle;
+            title.append(detailsTrigger);
+        } else {
+            title.textContent = displayedTitle;
+        }
 
         const instructor = document.createElement('p');
         instructor.className = 'instructor';
@@ -828,6 +870,36 @@ if (
         return emptyState;
     }
 
+    function openAssignmentDetails(assignment) {
+        const status = normalizeStatus(assignment.status);
+        const displayStatus = getCalendarAssignmentStatus(assignment);
+        const subject = getSubjectFor(assignment);
+        assignmentDetailsTitle.textContent = assignment.title || 'Assignment details';
+        assignmentDetailsStatus.textContent = `${displayStatus.label} assignment`;
+        assignmentDetailSubject.textContent = subject?.title || '—';
+        assignmentDetailInstructor.textContent = subject?.instructor || assignment.instructor || '—';
+        assignmentDetailDueDate.textContent = formatDueDate(assignment.due_date) || '—';
+        assignmentDetailStatus.textContent = displayStatus.label;
+
+        const startedAt = status === 'completed'
+            ? assignment.completed_session_started_at
+            : status === 'in_progress' ? assignment.started_at : null;
+        assignmentDetailStartedAt.textContent = startedAt
+            ? formatStartedAt(startedAt) || `${String(startedAt).replace('T', ' ')} PHT`
+            : status === 'pending' ? 'Not started yet' : 'Not recorded for this assignment';
+        const completedAt = status === 'completed' ? assignment.completed_at : null;
+        assignmentDetailCompletedAt.textContent = completedAt
+            ? formatStartedAt(completedAt) || `${String(completedAt).replace('T', ' ')} PHT`
+            : status === 'completed' ? 'Not recorded for this assignment' : 'Not completed yet';
+        assignmentDetailTimeSpent.textContent = formatActivityDuration(
+            Math.max(0, status === 'in_progress'
+                ? getTotalActivitySeconds(assignment)
+                : Number(assignment.time_spent_seconds) || 0),
+        );
+
+        if (!assignmentDetailsDialog.open) assignmentDetailsDialog.showModal();
+    }
+
     function renderAssignments() {
         for (const list of assignmentLists) {
             list.replaceChildren();
@@ -842,6 +914,7 @@ if (
         updateActivityTimers();
         updateAssignmentStats();
         refreshCountdownManager();
+        calendarView.render();
     }
 
     function showFeedback(message) {
@@ -863,6 +936,30 @@ if (
         const status = normalizeStatus(assignment.status);
         for (const card of findAssignmentCards(assignment.id)) {
             card.dataset.assignmentStatus = status;
+            const title = card.querySelector('.subject-title-assignment');
+            if (title) {
+                const subject = getSubjectFor(assignment);
+                const assignmentTitle = assignment.title || 'Untitled assignment';
+                const displayedTitle = subject?.title
+                    ? `${subject.title}: ${assignmentTitle}`
+                    : assignmentTitle;
+
+                if (status === 'completed') {
+                    let detailsTrigger = title.querySelector('[data-assignment-details-trigger]');
+                    if (!detailsTrigger) {
+                        detailsTrigger = document.createElement('button');
+                        detailsTrigger.type = 'button';
+                        detailsTrigger.className = 'assignment-details-trigger';
+                        detailsTrigger.dataset.assignmentDetailsTrigger = '';
+                        title.replaceChildren(detailsTrigger);
+                    }
+                    detailsTrigger.setAttribute('aria-label', `View details for ${displayedTitle}`);
+                    detailsTrigger.textContent = displayedTitle;
+                } else {
+                    title.textContent = displayedTitle;
+                }
+            }
+
             const badge = card.querySelector('.clock-icon-pending');
             if (badge) {
                 badge.dataset.status = status;
@@ -898,6 +995,7 @@ if (
         updateActivityTimers();
         updateAssignmentStats();
         refreshCountdownManager();
+        calendarView.render();
     }
 
     function updateAssignmentActionsInCards(assignment) {
@@ -921,6 +1019,7 @@ if (
             if (!list.querySelector('[data-assignment-card]')) list.replaceChildren(createEmptyState());
         }
         refreshCountdownManager();
+        calendarView.render();
     }
 
     function createSampleAssignment() {
@@ -929,6 +1028,10 @@ if (
             title: 'Mass-energy equivalence (E = mc\u00B2)',
             due_date: '2026-11-03',
             status: 'pending',
+            started_at: null,
+            completed_session_started_at: null,
+            completed_at: null,
+            time_spent_seconds: 0,
             subject_id: 'sample-physics',
             subject: {
                 id: 'sample-physics',
@@ -996,16 +1099,26 @@ if (
                     throw new Error('This assignment is overdue and cannot be started or resumed. Update its due date first.');
                 }
                 updatedValues.started_at = getLocalDateTimeString();
+                updatedValues.completed_session_started_at = null;
+                updatedValues.completed_at = null;
             } else if (oldStatus === 'in_progress' && newStatus === 'completed') {
                 updatedValues.time_spent_seconds = Math.min(
                     4294967295,
                     (Number(assignment.time_spent_seconds) || 0) + getSecondsSinceStart(assignment),
                 );
+                updatedValues.completed_session_started_at = assignment.started_at;
+                updatedValues.completed_at = getLocalDateTimeString();
                 updatedValues.started_at = null;
             } else if (oldStatus === 'in_progress' && newStatus === 'pending') {
                 updatedValues.started_at = null;
+                updatedValues.completed_session_started_at = null;
+                updatedValues.completed_at = null;
             } else if (newStatus !== 'in_progress') {
                 updatedValues.started_at = null;
+                if (newStatus !== 'completed') {
+                    updatedValues.completed_session_started_at = null;
+                    updatedValues.completed_at = null;
+                }
             }
             return updatedValues;
         }
@@ -1052,14 +1165,20 @@ if (
                 updated = { ...current, status: nextStatus };
                 if (nextStatus === 'in_progress') {
                     updated.started_at = getLocalDateTimeString();
+                    updated.completed_session_started_at = null;
+                    updated.completed_at = null;
                 } else if (nextStatus === 'completed') {
                     updated.time_spent_seconds = Math.min(
                         4294967295,
                         (Number(current.time_spent_seconds) || 0) + getSecondsSinceStart(current),
                     );
+                    updated.completed_session_started_at = current.started_at;
+                    updated.completed_at = getLocalDateTimeString();
                     updated.started_at = null;
                 } else {
                     updated.started_at = null;
+                    updated.completed_session_started_at = null;
+                    updated.completed_at = null;
                 }
             } else {
                 const action = nextStatus === 'in_progress'
@@ -1282,6 +1401,27 @@ if (
         dialogTitle.textContent = 'Create Assignment';
         submitButton.disabled = false;
         submitButton.textContent = 'Create Assignment';
+    });
+
+    assignmentDetailsDialog.querySelector('[data-close-assignment-details]')?.addEventListener('click', () => {
+        assignmentDetailsDialog.close();
+    });
+
+    assignmentDetailsDialog.addEventListener('click', (event) => {
+        if (event.target === assignmentDetailsDialog) assignmentDetailsDialog.close();
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const card = event.target.closest('[data-assignment-card][data-assignment-status="completed"]');
+        if (!card || event.target.closest('.start-action')) return;
+
+        const detailsTrigger = event.target.closest('[data-assignment-details-trigger]');
+        const interactiveControl = event.target.closest('button, a, input, select, textarea, [role="button"]');
+        if (interactiveControl && !detailsTrigger) return;
+
+        const assignment = assignments.find((item) => String(item.id) === card.dataset.assignmentId);
+        if (assignment) openAssignmentDetails(assignment);
     });
 
     document.addEventListener('click', (event) => {

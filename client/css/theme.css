@@ -1,0 +1,230 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --primary-color: #0b1220;
+  --colapsibleBar-color: #111a29;
+  --main-light-color: #141f30;
+  --pending-color: #263348;
+  --text-dark: #e7eef8;
+  --bg-light: #1a2739;
+  --status-content-border: 1px solid #2b3b51;
+  --pharagraph-status-color: #a8b6c9;
+}
+
+:root[data-theme="dark"] body {
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .home-assTask-calender .dashboardIcon {
+  background-color: #1e2c42;
+}
+
+:root[data-theme="dark"] .add-subject {
+  background-color: var(--main-light-color);
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .status-assignment-container .view-All a,
+:root[data-theme="dark"] .status-assignment-container > p {
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .dashboard-text h1,
+:root[data-theme="dark"] .dashboard-text p {
+  color: #75aaff;
+}
+
+:root[data-theme="dark"] .stats p:first-child {
+  color: #a8b6c9;
+}
+
+:root[data-theme="dark"] .stats p:last-child {
+  color: #f1f5fb;
+}
+
+:root[data-theme="dark"] .clock-icon-pending[data-status="in_progress"] {
+  background-color: #493b1f;
+  color: #f6cf72;
+}
+
+:root[data-theme="dark"] .clock-icon-pending[data-status="completed"] {
+  background-color: #173d32;
+  color: #6ee7b7;
+}
+
+:root[data-theme="dark"] .assignment-countdown[data-countdown-state="urgent"],
+:root[data-theme="dark"] .assignment-countdown[data-countdown-state="overdue"],
+:root[data-theme="dark"] .assignment-countdown-preview[data-countdown-state="urgent"],
+:root[data-theme="dark"] .assignment-countdown-preview[data-countdown-state="overdue"],
+:root[data-theme="dark"] .subject-field-error {
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .sample-data p.assignment-countdown,
+:root[data-theme="dark"] .sample-data p.assignment-time-spent {
+  color: #b3c9e4;
+}
+
+:root[data-theme="dark"] .sample-data p.assignment-countdown[data-countdown-state="urgent"],
+:root[data-theme="dark"] .sample-data p.assignment-countdown[data-countdown-state="overdue"] {
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .assignment-countdown-preview {
+  background: #1b2c43;
+}
+
+:root[data-theme="dark"] .subject-dialog-close {
+  background: #263448;
+  color: #c6d2e1;
+}
+
+:root[data-theme="dark"] .subject-dialog-close:hover {
+  background: #30435c;
+  color: #bfdbfe;
+}
+
+:root[data-theme="dark"] .subject-upload {
+  border-color: #455a74;
+}
+
+:root[data-theme="dark"] .subject-upload:hover {
+  background: #1b2c43;
+}
+
+:root[data-theme="dark"] .subject-upload-icon,
+:root[data-theme="dark"] .subject-card img,
+:root[data-theme="dark"] .subject-card-placeholder {
+  background: #20334c;
+  color: #a8ccff;
+}
+
+:root[data-theme="dark"] .subject-cancel {
+  background: #263448;
+  color: #e7eef8;
+}
+
+:root[data-theme="dark"] .subject-cancel:hover {
+  background: #34465d;
+}
+
+:root[data-theme="dark"] .subject-card-actions {
+  background: rgb(15 23 42 / 96%);
+}
+
+:root[data-theme="dark"] .subject-action-delete {
+  border-color: #71333b;
+  background: #3b2029;
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .subject-action-delete:hover {
+  background: #512833;
+}
+
+:root[data-theme="dark"] .start-action > .assignment-action-button--complete,
+:root[data-theme="dark"] .start-action > .assignment-action-button--cancel {
+  background: #493b1f;
+}
+
+:root[data-theme="dark"] .start-action > .assignment-action-button--complete:hover,
+:root[data-theme="dark"] .start-action > .assignment-action-button--cancel:hover {
+  background: #625027;
+}
+
+:root[data-theme="dark"] .calendar-nav-button,
+:root[data-theme="dark"] .calendar-today-button,
+:root[data-theme="dark"] .calendar-assignment {
+  background: var(--main-light-color);
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .calendar-nav-button:hover,
+:root[data-theme="dark"] .calendar-today-button:hover,
+:root[data-theme="dark"] .calendar-assignment:hover {
+  background: #1b2a3e;
+}
+
+:root[data-theme="dark"] .calendar-day {
+  background: #1a2739;
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .calendar-day:hover,
+:root[data-theme="dark"] .calendar-day[aria-pressed="true"] {
+  border-color: #5b91df;
+  background: #1e3450;
+}
+
+:root[data-theme="dark"] .calendar-day[data-calendar-today="true"] .calendar-day-number {
+  background: #2563eb;
+  color: #fff;
+}
+
+:root[data-theme="dark"] .calendar-day[data-outside-month="true"] {
+  background: transparent;
+  color: #8292a8;
+}
+
+:root[data-theme="dark"] .calendar-day-count {
+  background: #2b3d56;
+  color: #c8dcf7;
+}
+
+:root[data-theme="dark"] .calendar-status--pending {
+  background: #263448;
+  color: #c6d2e1;
+}
+
+:root[data-theme="dark"] .calendar-status--overdue {
+  background: #46262d;
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .calendar-status--in-progress {
+  background: #493b1f;
+  color: #f6cf72;
+}
+
+:root[data-theme="dark"] .calendar-status--completed {
+  background: #173d32;
+  color: #6ee7b7;
+}
+
+.sidebar-theme-toggle {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.theme-toggle-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.theme-toggle-icon--sun,
+:root[data-theme="dark"] .theme-toggle-icon--moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle-icon--sun {
+  display: block;
+}
+
+.sidebar-theme-toggle:focus-visible {
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-theme-toggle,
+  .theme-toggle-icon {
+    transition: none;
+  }
+}

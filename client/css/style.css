@@ -462,6 +462,41 @@ body {
   border-radius: 20px;
 }
 
+.sample-data[data-assignment-card][data-assignment-status="completed"] {
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+@media (hover: hover) {
+  .sample-data[data-assignment-card][data-assignment-status="completed"]:hover {
+    border-color: rgb(37 99 235 / 35%);
+    box-shadow: 0 0.35rem 1.1rem rgb(31 41 55 / 8%);
+  }
+}
+
+.sample-data[data-assignment-card][data-assignment-status="completed"]:focus-within {
+  border-color: rgb(37 99 235 / 35%);
+}
+
+.assignment-details-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.assignment-details-trigger:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 3px;
+}
+
 .assignment-list {
   display: flex;
   min-width: 0;
@@ -861,6 +896,58 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   width: 100%;
   min-width: 0;
   padding: 1.5rem;
+}
+
+.assignment-details-content {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1.5rem;
+}
+
+.assignment-details-list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+}
+
+.assignment-details-item {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.8rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--status-content-border);
+}
+
+.assignment-details-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.assignment-details-item dt {
+  color: var(--pharagraph-status-color);
+  font-size: 0.88rem;
+}
+
+.assignment-details-item dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-dark);
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sample-data[data-assignment-card][data-assignment-status="completed"] {
+    transition: none;
+  }
+}
+
+@media (max-width: 34rem) {
+  .assignment-details-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
 }
 
 .subject-dialog-header {

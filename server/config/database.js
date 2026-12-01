@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS subjects (
     on delete restrict
   ) ENGINE=InnoDB;
   `;
-
+      
 // 2.3 Query to create your initial assignment tables if they don't exist
 const initassignmentTable = `
     CREATE TABLE IF NOT EXISTS assignments (
@@ -53,6 +53,8 @@ const initassignmentTable = `
       due_date datetime not null,
       status enum('pending', 'in_progress', 'completed') default 'pending',
       started_at datetime null default null,
+      completed_session_started_at datetime null default null,
+      completed_at datetime null default null,
       time_spent_seconds int unsigned not null default 0,
       subject_id int,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -65,12 +67,28 @@ const initassignmentTable = `
     ) ENGINE=InnoDB;
   `;
 
+// Upgrade existing assignments tables without changing their current rows.
+const migrateCompletedSessionStartedAt = `
+  ALTER TABLE assignments
+  ADD COLUMN IF NOT EXISTS completed_session_started_at DATETIME NULL DEFAULT NULL
+  AFTER started_at;
+`;
+
+const migrateAssignmentCompletedAt = `
+  ALTER TABLE assignments
+  ADD COLUMN IF NOT EXISTS completed_at DATETIME NULL DEFAULT NULL
+  AFTER completed_session_started_at;
+`;
+
+
 const initializaDatabase = async () => {
   try {
     // Create parent table first (subjects), then child table (assignments)
     await pool.execute(initusersTable);
     await pool.execute(initsubjectTable);
     await pool.execute(initassignmentTable);
+    await pool.execute(migrateCompletedSessionStartedAt);
+    await pool.execute(migrateAssignmentCompletedAt);
 
     console.log("✅ Initial database tables checked/created successfully.");
   } catch (error) {

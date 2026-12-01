@@ -6,6 +6,8 @@ const assignmentSelect = `
          DATE_FORMAT(assignments.due_date, '%Y-%m-%d %H:%i:%s') AS due_date,
          assignments.status,
          DATE_FORMAT(assignments.started_at, '%Y-%m-%dT%H:%i:%s') AS started_at,
+         DATE_FORMAT(assignments.completed_session_started_at, '%Y-%m-%dT%H:%i:%s') AS completed_session_started_at,
+         DATE_FORMAT(assignments.completed_at, '%Y-%m-%dT%H:%i:%s') AS completed_at,
          assignments.time_spent_seconds,
          assignments.subject_id,
          assignments.created_at
@@ -118,6 +120,7 @@ async function applyAssignmentUpdate({
 
     const shouldPause = current.status === "in_progress" && targetStatus === "pending";
     const shouldComplete = current.status === "in_progress" && targetStatus === "completed";
+    const preserveCompletedDetails = current.status === "completed" && targetStatus === "completed";
     const nextTitle = title ?? current.title;
     const nextDueDate = dueDate ?? current.due_date;
     const nextSubjectId = subjectId ?? current.subject_id;
@@ -126,7 +129,7 @@ async function applyAssignmentUpdate({
       await connection.execute(
         `UPDATE assignments
             SET title = ?, due_date = ?, subject_id = ?, status = 'in_progress',
-                started_at = ?
+                started_at = ?, completed_session_started_at = NULL, completed_at = NULL
           WHERE id = ?`,
         [nextTitle, nextDueDate, nextSubjectId, localNow, id],
       );
@@ -134,7 +137,7 @@ async function applyAssignmentUpdate({
       await connection.execute(
         `UPDATE assignments
             SET title = ?, due_date = ?, subject_id = ?, status = 'pending',
-                started_at = NULL
+                started_at = NULL, completed_session_started_at = NULL, completed_at = NULL
           WHERE id = ?`,
         [nextTitle, nextDueDate, nextSubjectId, id],
       );
@@ -142,6 +145,8 @@ async function applyAssignmentUpdate({
       await connection.execute(
         `UPDATE assignments
             SET title = ?, due_date = ?, subject_id = ?, status = ?,
+                completed_session_started_at = started_at,
+                completed_at = ?,
                 time_spent_seconds = LEAST(
                   4294967295,
                   time_spent_seconds + IF(
@@ -152,15 +157,26 @@ async function applyAssignmentUpdate({
                 ),
                 started_at = NULL
           WHERE id = ?`,
-        [nextTitle, nextDueDate, nextSubjectId, targetStatus, localNow, id],
+        [nextTitle, nextDueDate, nextSubjectId, targetStatus, localNow, localNow, id],
       );
     } else {
       await connection.execute(
         `UPDATE assignments
             SET title = ?, due_date = ?, subject_id = ?, status = ?,
-                started_at = IF(? = 'in_progress', started_at, NULL)
+                started_at = IF(? = 'in_progress', started_at, NULL),
+                completed_session_started_at = IF(? = 1, completed_session_started_at, NULL),
+                completed_at = IF(? = 1, completed_at, NULL)
           WHERE id = ?`,
-        [nextTitle, nextDueDate, nextSubjectId, targetStatus, targetStatus, id],
+        [
+          nextTitle,
+          nextDueDate,
+          nextSubjectId,
+          targetStatus,
+          targetStatus,
+          preserveCompletedDetails ? 1 : 0,
+          preserveCompletedDetails ? 1 : 0,
+          id,
+        ],
       );
     }
 
@@ -217,14 +233,16 @@ async function changeActivityForUser(id, userId, action, localNow) {
     if (targetStatus === "in_progress") {
       await connection.execute(
         `UPDATE assignments
-            SET status = 'in_progress', started_at = ?
+            SET status = 'in_progress', started_at = ?,
+                completed_session_started_at = NULL, completed_at = NULL
           WHERE id = ? AND status = 'pending'`,
         [localNow, id],
       );
     } else if (action === "pause") {
       await connection.execute(
         `UPDATE assignments
-            SET status = 'pending', started_at = NULL
+            SET status = 'pending', started_at = NULL,
+                completed_session_started_at = NULL, completed_at = NULL
           WHERE id = ? AND status = 'in_progress'`,
         [id],
       );
@@ -232,6 +250,8 @@ async function changeActivityForUser(id, userId, action, localNow) {
       await connection.execute(
         `UPDATE assignments
             SET status = ?,
+                completed_session_started_at = started_at,
+                completed_at = ?,
                 time_spent_seconds = LEAST(
                   4294967295,
                   time_spent_seconds + IF(
@@ -242,7 +262,7 @@ async function changeActivityForUser(id, userId, action, localNow) {
                 ),
                 started_at = NULL
           WHERE id = ? AND status = 'in_progress'`,
-        [targetStatus, localNow, id],
+        [targetStatus, localNow, localNow, id],
       );
     }
 

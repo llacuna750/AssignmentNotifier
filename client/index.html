@@ -5,7 +5,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Assignment Notifier App</title>
+    <script src="./js/theme.js"></script>
     <link rel="stylesheet" href="./css/style.css" />
+    <link rel="stylesheet" href="./css/calendar.css" />
+    <link rel="stylesheet" href="./css/theme.css" />
     <link rel="stylesheet" href="../node_modules/hover.css/css/hover.css">
 </head>
 
@@ -47,6 +50,23 @@
                                 <p class="hide-hamburger-menu">Calendar</p>
                             </div>
                         </a>
+                        <button class="sidebar-link sidebar-theme-toggle" id="theme-toggle" type="button"
+                            aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+                            <div class="theme-toggle-action hvr-bounce-in">
+                                <svg class="theme-toggle-icon theme-toggle-icon--moon" aria-hidden="true"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5 8.5 8.5 0 1 0 20.5 14.3Z" />
+                                </svg>
+                                <svg class="theme-toggle-icon theme-toggle-icon--sun" aria-hidden="true"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="4" />
+                                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                                </svg>
+                                <p class="hide-hamburger-menu" id="theme-toggle-label">Dark mode</p>
+                            </div>
+                        </button>
                         <button class="sidebar-link sidebar-signout" id="sign-out" type="button" aria-label="Sign out">
                             <div class="signout-action hvr-bounce-in">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -147,9 +167,38 @@
                     </div>
                 </div>
 
-                <div class="sample-data">
-                    <h2>Assignment calendar</h2>
-                    <p>Your assignment due dates will appear here.</p>
+                <div class="assignment-calendar" id="assignment-calendar">
+                    <section class="calendar-month-panel" aria-labelledby="calendar-month-label">
+                        <div class="calendar-toolbar">
+                            <div class="calendar-month-heading">
+                                <h2 id="calendar-month-label" aria-live="polite"></h2>
+                                <p>Assignment due dates · Philippines Time</p>
+                            </div>
+                            <div class="calendar-controls" aria-label="Calendar navigation">
+                                <button class="calendar-nav-button" type="button" data-calendar-month-step="-1"
+                                    aria-label="Previous month">‹</button>
+                                <button class="calendar-today-button" id="calendar-today-button" type="button">
+                                    Today
+                                </button>
+                                <button class="calendar-nav-button" type="button" data-calendar-month-step="1"
+                                    aria-label="Next month">›</button>
+                            </div>
+                        </div>
+
+                        <div class="calendar-weekdays" aria-hidden="true">
+                            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
+                            <span>Thu</span><span>Fri</span><span>Sat</span>
+                        </div>
+                        <div class="calendar-grid" id="calendar-grid" role="group" aria-label="Days in the month"></div>
+                    </section>
+
+                    <aside class="calendar-day-panel" aria-labelledby="calendar-selected-date">
+                        <div class="calendar-day-heading">
+                            <h2 id="calendar-selected-date" aria-live="polite"></h2>
+                            <p id="calendar-day-summary" aria-live="polite"></p>
+                        </div>
+                        <ul class="calendar-assignment-list" id="calendar-day-assignments" aria-live="polite"></ul>
+                    </aside>
                 </div>
             </section>
         </main>
@@ -216,6 +265,51 @@
                     <button class="subject-save" id="create-assignment-submit" type="submit">Create Assignment</button>
                 </div>
             </form>
+        </dialog>
+
+        <dialog class="subject-dialog assignment-details-dialog" id="assignment-details-dialog"
+            aria-labelledby="assignment-details-title">
+            <div class="assignment-details-content">
+                <div class="subject-dialog-header">
+                    <div>
+                        <p class="assignment-dialog-description" id="assignment-details-status">Assignment details</p>
+                        <h2 id="assignment-details-title" data-assignment-details-title></h2>
+                    </div>
+                    <button class="subject-dialog-close" type="button" data-close-assignment-details
+                        aria-label="Close assignment details">&times;</button>
+                </div>
+
+                <dl class="assignment-details-list">
+                    <div class="assignment-details-item">
+                        <dt>Subject</dt>
+                        <dd data-assignment-detail="subject"></dd>
+                    </div>
+                    <div class="assignment-details-item">
+                        <dt>Instructor</dt>
+                        <dd data-assignment-detail="instructor"></dd>
+                    </div>
+                    <div class="assignment-details-item">
+                        <dt>Due date</dt>
+                        <dd data-assignment-detail="due-date"></dd>
+                    </div>
+                    <div class="assignment-details-item">
+                        <dt>Status</dt>
+                        <dd data-assignment-detail="status"></dd>
+                    </div>
+                    <div class="assignment-details-item">
+                        <dt>Session started (PHT)</dt>
+                        <dd data-assignment-detail="started-at"></dd>
+                    </div>
+                    <div class="assignment-details-item">
+                        <dt>Completed at (PHT)</dt>
+                        <dd data-assignment-detail="completed-at"></dd>
+                    </div>
+                    <div class="assignment-details-item">
+                        <dt>Time spent</dt>
+                        <dd data-assignment-detail="time-spent"></dd>
+                    </div>
+                </dl>
+            </div>
         </dialog>
 
         <dialog class="subject-dialog" id="subject-dialog" aria-labelledby="subject-dialog-title">
