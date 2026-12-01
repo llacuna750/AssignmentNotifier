@@ -1,0 +1,147 @@
+.sidebar-messenger-link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.messenger-link-action {
+  width: 100%;
+}
+
+.messenger-link-action svg {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.sidebar-messenger-link:focus-visible {
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.messenger-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+.messenger-status-list {
+  margin-block: 1rem;
+}
+
+.messenger-window-help,
+.messenger-code-help,
+.messenger-code-expiry {
+  color: var(--pharagraph-status-color);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.messenger-window-help {
+  margin: 0.8rem 0 1.1rem;
+}
+
+.messenger-code-help,
+.messenger-code-expiry {
+  margin: 0;
+}
+
+.messenger-link-code {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.8rem;
+  border: var(--status-content-border);
+  border-radius: 0.65rem;
+  background: var(--bg-light);
+  color: var(--text-dark);
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-align: center;
+  user-select: all;
+}
+
+.messenger-link-code[hidden],
+.messenger-code-expiry[hidden],
+.messenger-page-link[hidden],
+.messenger-unlink-button[hidden] {
+  display: none;
+}
+
+.messenger-code-expiry {
+  margin-top: 0.35rem;
+}
+
+.messenger-page-link {
+  display: inline-block;
+  margin-top: 0.4rem;
+  color: var(--main-blue-color);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.messenger-reminder-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0.7rem 0 1rem;
+  color: var(--text-dark);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.messenger-reminder-consent input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 1.1rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--main-blue-color);
+}
+
+.messenger-dialog-actions button:disabled,
+.messenger-unlink-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.messenger-unlink-button {
+  display: block;
+  margin: 0.75rem 0 0 auto;
+  padding: 0.45rem 0;
+  border: 0;
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.messenger-unlink-button:focus-visible {
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 3px;
+}
+
+.messenger-feedback[data-state="error"] {
+  color: #b42318;
+}
+
+:root[data-theme="dark"] .messenger-page-link {
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .messenger-unlink-button,
+:root[data-theme="dark"] .messenger-feedback[data-state="error"] {
+  color: #fca5a5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-messenger-link {
+    transition: none;
+  }
+}

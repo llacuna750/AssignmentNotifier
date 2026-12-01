@@ -128,23 +128,29 @@ async function applyAssignmentUpdate({
     if (shouldStart) {
       await connection.execute(
         `UPDATE assignments
-            SET title = ?, due_date = ?, subject_id = ?, status = 'in_progress',
+            SET title = ?,
+                notified_24h_at = IF(due_date = ?, notified_24h_at, NULL),
+                due_date = ?, subject_id = ?, status = 'in_progress',
                 started_at = ?, completed_session_started_at = NULL, completed_at = NULL
           WHERE id = ?`,
-        [nextTitle, nextDueDate, nextSubjectId, localNow, id],
+        [nextTitle, nextDueDate, nextDueDate, nextSubjectId, localNow, id],
       );
     } else if (shouldPause) {
       await connection.execute(
         `UPDATE assignments
-            SET title = ?, due_date = ?, subject_id = ?, status = 'pending',
+            SET title = ?,
+                notified_24h_at = IF(due_date = ?, notified_24h_at, NULL),
+                due_date = ?, subject_id = ?, status = 'pending',
                 started_at = NULL, completed_session_started_at = NULL, completed_at = NULL
           WHERE id = ?`,
-        [nextTitle, nextDueDate, nextSubjectId, id],
+        [nextTitle, nextDueDate, nextDueDate, nextSubjectId, id],
       );
     } else if (shouldComplete) {
       await connection.execute(
         `UPDATE assignments
-            SET title = ?, due_date = ?, subject_id = ?, status = ?,
+            SET title = ?,
+                notified_24h_at = IF(due_date = ?, notified_24h_at, NULL),
+                due_date = ?, subject_id = ?, status = ?,
                 completed_session_started_at = started_at,
                 completed_at = ?,
                 time_spent_seconds = LEAST(
@@ -157,18 +163,21 @@ async function applyAssignmentUpdate({
                 ),
                 started_at = NULL
           WHERE id = ?`,
-        [nextTitle, nextDueDate, nextSubjectId, targetStatus, localNow, localNow, id],
+        [nextTitle, nextDueDate, nextDueDate, nextSubjectId, targetStatus, localNow, localNow, id],
       );
     } else {
       await connection.execute(
         `UPDATE assignments
-            SET title = ?, due_date = ?, subject_id = ?, status = ?,
+            SET title = ?,
+                notified_24h_at = IF(due_date = ?, notified_24h_at, NULL),
+                due_date = ?, subject_id = ?, status = ?,
                 started_at = IF(? = 'in_progress', started_at, NULL),
                 completed_session_started_at = IF(? = 1, completed_session_started_at, NULL),
                 completed_at = IF(? = 1, completed_at, NULL)
           WHERE id = ?`,
         [
           nextTitle,
+          nextDueDate,
           nextDueDate,
           nextSubjectId,
           targetStatus,

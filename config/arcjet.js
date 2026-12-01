@@ -30,9 +30,9 @@ const aj = arcjet({
       // Tracked by IP address by default, but this can be customized
       // See https://docs.arcjet.com/fingerprints
       // characteristics: ["ip.src"],
-      refillRate: 5, // Refill 5 tokens per interval
-      interval: 15, // Refill every 15 seconds
-      capacity: 10, // Bucket capacity of 10 tokens
+      refillRate: 10, // Refill 10 tokens per interval
+      interval: 10, // Refill every 10 seconds
+      capacity: 20, // Bucket capacity of 20 tokens
     }),
   ],
 });

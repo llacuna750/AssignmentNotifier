@@ -14,6 +14,9 @@ import authorize from "./middleware/auth.middleware.js";
 import subjectRouter from "./modules/subjects/subject.routes.js";
 import cookieParser from "cookie-parser";
 import assignmentRouter from "./modules/assignments/assignment.routes.js";
+import messengerRouter from "./modules/messenger/messenger.routes.js";
+import messengerWebhookRouter from "./modules/messenger/messenger.webhook.routes.js";
+import { startMessengerReminderWorker } from "./modules/messenger/messenger.reminder.worker.js";
 
 const app = express();
 
@@ -40,6 +43,10 @@ app.use(
 
 // Serve optional subject logos saved by the authenticated subject endpoint.
 app.use("/uploads", express.static(path.resolve(serverDir, "uploads")));
+
+// Messenger needs its raw request body for X-Hub-Signature-256 validation.
+// Mount this before express.json() consumes the request stream.
+app.use("/webhooks/messenger", messengerWebhookRouter);
 
 const guardPage = (fileName) => (req, res, next) => {
   // If authorize sends a 401, redirect browser page requests to login.html instead of JSON
@@ -84,6 +91,7 @@ app.use("/api/v1/auth/", authRouter);
 
 // Path: /api/v1/user  (GET)
 app.use("/api/v1/users/", userRouter);
+app.use("/api/v1/messenger/", messengerRouter);
 
 app.use("/api/v1/subjects/", subjectRouter);
 
@@ -91,6 +99,8 @@ app.use("/api/v1/assignments/", assignmentRouter);
 
 // Keep the error handler after all routes so it can handle their errors.
 app.use(errorMiddleware);
+
+startMessengerReminderWorker();
 
 app.listen(process.env.PORT || 3000, function () {
   console.log(`Server is running on http://localhost:${process.env.PORT || 3000} 🚀\n`);
