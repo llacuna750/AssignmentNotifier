@@ -79,7 +79,7 @@ messengerWebhookRouter.post("/", raw({ type: "application/json", limit: "1mb" })
 
         inboundMessages += 1;
         const linked = await MessengerService.handleInboundMessage({
-          pageId: String(entry.id),
+          pageId: receivedPageId,
           psid: String(event.sender.id),
           text: message.text,
           timestamp: event.timestamp,

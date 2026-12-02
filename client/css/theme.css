@@ -8,11 +8,9 @@
   --bg-light: #1a2739;
   --status-content-border: 1px solid #2b3b51;
   --pharagraph-status-color: #a8b6c9;
-  --action-control-hover-surface: rgb(255 255 255 / 10%);
-  --action-control-active-surface: rgb(255 255 255 / 16%);
-  --action-control-hover-color: #dbeafe;
-  --action-control-icon-hover-filter: brightness(1.4);
-  --action-card-hover-surface: rgb(255 255 255 / 4%);
+  --action-control-hover-surface: rgb(255 255 255 / 6%);
+  --action-control-active-surface: rgb(255 255 255 / 10%);
+  --action-card-hover-surface: #1a2739;
 }
 
 :root[data-theme="dark"] body {
@@ -109,7 +107,7 @@
 }
 
 :root[data-theme="dark"] .subject-cancel:hover {
-  background: #34465d;
+  filter: brightness(1.04);
 }
 
 :root[data-theme="dark"] .subject-card-actions {
@@ -125,7 +123,6 @@
 :root[data-theme="dark"] .subject-action-edit:hover,
 :root[data-theme="dark"] .subject-action-edit:focus-visible {
   background-color: var(--action-control-hover-surface);
-  color: var(--action-control-hover-color);
 }
 
 :root[data-theme="dark"] .subject-action-edit:active {
@@ -140,12 +137,11 @@
 
 :root[data-theme="dark"] .subject-action-delete:hover,
 :root[data-theme="dark"] .subject-action-delete:focus-visible {
-  background-color: rgb(252 165 165 / 10%);
-  color: #fecaca;
+  background-color: rgb(252 165 165 / 6%);
 }
 
 :root[data-theme="dark"] .subject-action-delete:active {
-  background-color: rgb(252 165 165 / 16%);
+  background-color: rgb(252 165 165 / 10%);
 }
 
 :root[data-theme="dark"] .start-action > .assignment-action-button--complete,

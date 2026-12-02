@@ -10,11 +10,10 @@
   --bg-light: #f8f9fa;
   --status-content-border: 1px solid #e0e0ee;
   --pharagraph-status-color: #514e4f;
-  --action-control-hover-surface: rgb(107 114 128 / 8%);
-  --action-control-active-surface: rgb(107 114 128 / 13%);
-  --action-control-hover-color: #1d4ed8;
-  --action-control-icon-hover-filter: brightness(1.12);
-  --action-card-hover-surface: rgb(107 114 128 / 4%);
+  --action-control-hover-surface: rgb(107 114 128 / 6%);
+  --action-control-active-surface: rgb(107 114 128 / 10%);
+  --action-control-icon-hover-filter: brightness(1.08);
+  --action-card-hover-surface: #f7f8fa;
 }
 
 body {
@@ -822,16 +821,12 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   background: transparent;
   color: var(--main-blue-color);
   font: inherit;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+  transition: background-color 140ms ease;
 }
 
 .start-action > .assignment-action-button:not(.assignment-action-button--complete):not(.assignment-action-button--cancel):focus-visible,
 .start-action > .assignment-start-button:focus-visible {
   background-color: var(--action-control-hover-surface);
-  color: var(--action-control-hover-color);
   outline: 2px solid var(--main-blue-color);
   outline-offset: 2px;
 }
@@ -840,7 +835,6 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   .start-action > .assignment-action-button:not(.assignment-action-button--complete):not(.assignment-action-button--cancel):hover:not(:disabled),
   .start-action > .assignment-start-button:hover:not(:disabled) {
     background-color: var(--action-control-hover-surface);
-    color: var(--action-control-hover-color);
   }
 }
 
@@ -851,7 +845,7 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 
 .start-action > .assignment-action-button img,
 .start-action > .assignment-start-button img {
-  transition: filter 150ms ease;
+  transition: filter 140ms ease;
 }
 
 .start-action > .assignment-action-button:not(:disabled):is(:hover, :focus-visible, :active) img,
@@ -879,7 +873,6 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 .start-action > .assignment-action-button--complete:not(:disabled):is(:hover, :focus-visible),
 .start-action > .assignment-action-button--cancel:not(:disabled):is(:hover, :focus-visible) {
   background-image: linear-gradient(var(--action-control-hover-surface), var(--action-control-hover-surface));
-  color: var(--action-control-hover-color);
 }
 
 .start-action > .assignment-action-button--complete:not(:disabled):active,
@@ -1150,16 +1143,11 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 .assignment-dialog .assignment-reminder-presets button {
   border-radius: 9px;
   background: var(--bg-light);
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    color 150ms ease,
-    transform 150ms ease;
+  transition: filter 140ms ease;
 }
 
 .assignment-dialog .assignment-reminder-presets button:hover {
-  background: color-mix(in srgb, var(--main-blue-color) 8%, var(--main-light-color));
-  transform: translateY(-1px);
+  filter: brightness(1.04);
 }
 
 .assignment-dialog .assignment-reminder-warning {
@@ -1181,15 +1169,11 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 
 .assignment-dialog .subject-dialog-actions button {
   min-height: 48px;
-  transition:
-    background-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease;
+  transition: filter 140ms ease;
 }
 
-.assignment-dialog .subject-dialog-actions button:hover:not(:disabled) {
-  box-shadow: 0 0.25rem 0.75rem rgb(15 23 42 / 12%);
-  transform: translateY(-1px);
+.assignment-dialog .subject-dialog-actions button:is(:hover, :focus-visible):not(:disabled) {
+  filter: brightness(1.04);
 }
 
 .assignment-details-content {
@@ -1441,11 +1425,11 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
+  transition: filter 140ms ease;
 }
 
 .assignment-reminder-presets button:hover {
-  border-color: var(--main-blue-color);
-  color: var(--main-blue-color);
+  filter: brightness(1.04);
 }
 
 .assignment-reminder-presets button:focus-visible {
@@ -1749,8 +1733,8 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   font-weight: 600;
   cursor: pointer;
   transition:
-    background-color 160ms ease,
-    transform 160ms ease;
+    filter 140ms ease,
+    transform 150ms ease;
 }
 
 .subject-dialog-actions button:focus-visible {
@@ -1768,7 +1752,7 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 }
 
 .subject-cancel:hover {
-  background: #e5e7eb;
+  filter: brightness(1.04);
 }
 
 .subject-save {
@@ -1777,7 +1761,7 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 }
 
 .subject-save:hover {
-  background: #1d4ed8;
+  filter: brightness(1.04);
 }
 
 .subject-save:disabled {
@@ -1815,9 +1799,7 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   border: var(--status-content-border);
   border-radius: 12px;
   background: var(--main-light-color);
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease;
+  transition: background-color 140ms ease;
 }
 
 .subject-card-main {
@@ -1842,12 +1824,10 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   background: transparent;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(0.15rem);
   visibility: hidden;
   transition:
-    opacity 160ms ease,
-    transform 150ms ease,
-    visibility 0s linear 150ms;
+    opacity 140ms ease,
+    visibility 0s linear 140ms;
 }
 
 .subject-card:focus-visible {
@@ -1856,30 +1836,24 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 }
 
 .subject-card:focus-within {
-  z-index: 1;
-  border-color: color-mix(in srgb, var(--main-blue-color) 24%, transparent);
-  background: linear-gradient(var(--action-card-hover-surface), var(--action-card-hover-surface)), var(--main-light-color);
+  background-color: var(--action-card-hover-surface);
 }
 
 .subject-card:focus-within .subject-card-actions {
   opacity: 1;
   pointer-events: auto;
-  transform: translateX(0);
   visibility: visible;
   transition-delay: 0s;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .subject-card:hover {
-    z-index: 1;
-    border-color: color-mix(in srgb, var(--main-blue-color) 24%, transparent);
-    background: linear-gradient(var(--action-card-hover-surface), var(--action-card-hover-surface)), var(--main-light-color);
+    background-color: var(--action-card-hover-surface);
   }
 
   .subject-card:hover .subject-card-actions {
     opacity: 1;
     pointer-events: auto;
-    transform: translateX(0);
     visibility: visible;
     transition-delay: 0s;
   }
@@ -1913,10 +1887,7 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   font-size: 0;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    color 150ms ease;
+  transition: background-color 140ms ease;
 }
 
 .subject-action-edit::before,
@@ -1986,7 +1957,6 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 .subject-action-edit:hover,
 .subject-action-edit:focus-visible {
   background-color: var(--action-control-hover-surface);
-  color: var(--action-control-hover-color);
 }
 
 .subject-action-edit:active {
@@ -1995,12 +1965,11 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 
 .subject-action-delete:hover,
 .subject-action-delete:focus-visible {
-  background-color: rgb(185 28 28 / 8%);
-  color: #b91c1c;
+  background-color: rgb(185 28 28 / 6%);
 }
 
 .subject-action-delete:active {
-  background-color: rgb(185 28 28 / 14%);
+  background-color: rgb(185 28 28 / 10%);
 }
 
 .subject-action-button:focus-visible {
