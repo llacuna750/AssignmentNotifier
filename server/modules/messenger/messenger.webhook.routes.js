@@ -60,8 +60,16 @@ messengerWebhookRouter.post("/", raw({ type: "application/json", limit: "1mb" })
     let matchingEntries = 0;
     let inboundMessages = 0;
     for (const entry of payload.entry) {
-      if (String(entry.id) !== String(configuredPageId) || !Array.isArray(entry.messaging)) {
-        console.warn(`[Messenger webhook] Ignored Page entry ${String(entry.id)}; configured Page ID is ${configuredPageId}.`);
+      const receivedPageId = String(entry?.id ?? "").trim();
+      const expectedPageId = String(configuredPageId).trim();
+      if (receivedPageId !== expectedPageId) {
+        console.warn(`[Messenger webhook] Ignored Page entry ${JSON.stringify(receivedPageId)}; configured Page ID is ${JSON.stringify(expectedPageId)}.`);
+        continue;
+      }
+      if (!Array.isArray(entry?.messaging)) {
+        const entryKeys = entry && typeof entry === "object" ? Object.keys(entry).join(",") : typeof entry;
+        const messagingType = Array.isArray(entry?.messaging) ? "array" : typeof entry?.messaging;
+        console.warn(`[Messenger webhook] Matching Page entry has no messaging array (messaging type: ${messagingType}; entry keys: ${entryKeys || "none"}).`);
         continue;
       }
       matchingEntries += 1;
