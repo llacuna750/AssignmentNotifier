@@ -10,7 +10,19 @@
 }
 
 .messenger-link-action {
+  box-sizing: border-box;
+  min-width: 0;
   width: 100%;
+}
+
+#sidebar:not(.container-toggle-hide) .sidebar-messenger-link .messenger-link-action p {
+  max-width: 220px;
+}
+
+@media (max-width: 64rem) {
+  .sidebar-messenger-link .messenger-link-action p {
+    max-width: 220px;
+  }
 }
 
 .messenger-link-action svg {
