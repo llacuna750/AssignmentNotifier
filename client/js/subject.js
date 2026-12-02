@@ -225,6 +225,22 @@ function subjectDialog() {
         actions.append(editButton, deleteButton);
         card.append(actions);
 
+        card.addEventListener('click', (event) => {
+            if (!window.matchMedia('(hover: none)').matches) return;
+            if (event.target.closest('.subject-action-button')) return;
+
+            const willOpen = card.dataset.actionsOpen !== 'true';
+            subjectList.querySelectorAll('.subject-card[data-actions-open="true"]').forEach((openCard) => {
+                if (openCard !== card) {
+                    delete openCard.dataset.actionsOpen;
+                    if (openCard.contains(document.activeElement)) document.activeElement.blur();
+                }
+            });
+
+            if (willOpen) card.dataset.actionsOpen = 'true';
+            else delete card.dataset.actionsOpen;
+        });
+
         return card;
     }
 
@@ -440,6 +456,25 @@ function subjectDialog() {
                 saveButton.textContent = editingSubjectId !== null ? 'Update Subject' : 'Save Subject';
             }
         }
+    });
+
+    document.addEventListener('click', (event) => {
+        if (subjectList.contains(event.target)) return;
+
+        subjectList.querySelectorAll('.subject-card[data-actions-open="true"]').forEach((card) => {
+            delete card.dataset.actionsOpen;
+            if (card.contains(document.activeElement)) document.activeElement.blur();
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+
+        subjectList.querySelectorAll('.subject-card').forEach((card) => {
+            if (card.dataset.actionsOpen !== 'true' && !card.contains(document.activeElement)) return;
+            delete card.dataset.actionsOpen;
+            if (card.contains(document.activeElement)) document.activeElement.blur();
+        });
     });
 
     loadSubjects();

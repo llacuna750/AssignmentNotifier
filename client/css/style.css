@@ -1788,12 +1788,10 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 
 .subject-card {
   position: relative;
-  z-index: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  display: flex;
   min-width: 0;
   min-height: 4.75rem;
+  overflow: hidden;
   align-items: center;
   padding: 0.9rem 1rem;
   border: var(--status-content-border);
@@ -1804,23 +1802,28 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 
 .subject-card-main {
   display: flex;
-  width: auto;
+  width: 100%;
   min-width: 0;
   align-items: center;
   gap: 0.8rem;
+  padding-inline-end: 2rem;
+  transition: opacity 140ms ease;
 }
 
 .subject-card-actions {
-  display: flex;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
   box-sizing: border-box;
+  width: min(17rem, calc(100% - 2rem));
+  grid-template-columns: repeat(2, minmax(0, 8rem));
+  justify-content: center;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  width: auto;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border-radius: 0;
+  gap: 0.65rem;
+  margin: auto;
+  padding: 0.5rem;
+  border-radius: inherit;
   background: transparent;
   opacity: 0;
   pointer-events: none;
@@ -1835,11 +1838,22 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   outline-offset: 2px;
 }
 
+.subject-card[data-actions-open="true"] {
+  background-color: var(--action-card-hover-surface);
+}
+
+.subject-card:focus-within .subject-card-main,
+.subject-card[data-actions-open="true"] .subject-card-main {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .subject-card:focus-within {
   background-color: var(--action-card-hover-surface);
 }
 
-.subject-card:focus-within .subject-card-actions {
+.subject-card:focus-within .subject-card-actions,
+.subject-card[data-actions-open="true"] .subject-card-actions {
   opacity: 1;
   pointer-events: auto;
   visibility: visible;
@@ -1851,6 +1865,11 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
     background-color: var(--action-card-hover-surface);
   }
 
+  .subject-card:hover .subject-card-main {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .subject-card:hover .subject-card-actions {
     opacity: 1;
     pointer-events: auto;
@@ -1860,12 +1879,10 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 }
 
 @media (hover: none) {
-  .subject-card-actions {
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
-    visibility: visible;
-    transition: none;
+  .subject-card:focus-within .subject-card-main,
+  .subject-card[data-actions-open="true"] .subject-card-main {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
@@ -1874,34 +1891,19 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   isolation: isolate;
   display: grid;
   min-width: 0;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 100%;
+  min-height: 2.5rem;
   place-items: center;
-  padding: 0;
+  padding: 0.45rem 0.65rem;
   border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--main-blue-color);
+  border-radius: 8px;
+  background: var(--main-blue-color);
+  color: #ffffff;
   font: inherit;
-  font-size: 0;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 140ms ease;
-}
-
-.subject-action-edit::before,
-.subject-action-delete::before {
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.subject-action-edit::before {
-  content: "✎";
-}
-
-.subject-action-delete::before {
-  content: "×";
 }
 
 .subject-action-button::after {
@@ -1951,25 +1953,19 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 }
 
 .subject-action-delete {
+  border-color: #fecaca;
+  background: #fff1f2;
   color: #b91c1c;
 }
 
 .subject-action-edit:hover,
 .subject-action-edit:focus-visible {
-  background-color: var(--action-control-hover-surface);
-}
-
-.subject-action-edit:active {
-  background-color: var(--action-control-active-surface);
+  background-color: #1d4ed8;
 }
 
 .subject-action-delete:hover,
 .subject-action-delete:focus-visible {
-  background-color: rgb(185 28 28 / 6%);
-}
-
-.subject-action-delete:active {
-  background-color: rgb(185 28 28 / 10%);
+  background-color: #fee2e2;
 }
 
 .subject-action-button:focus-visible {
