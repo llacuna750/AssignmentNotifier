@@ -79,7 +79,7 @@ if (form) {
     }, 3000);
   });
 }
-const baseUrl = "http://localhost:3000";
+const baseUrl = window.API_BASE_URL;
 
 async function signUp(data) {
   const submitBtn = form.querySelector('[type="submit"]');

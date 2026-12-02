@@ -1,4 +1,4 @@
-const apiBaseUrl = 'http://localhost:3000/api/v1/messenger';
+const apiBaseUrl = `${window.API_BASE_URL}/api/v1/messenger`;
 const openDialogButton = document.getElementById('open-messenger-dialog');
 const dialog = document.getElementById('messenger-dialog');
 const feedback = document.getElementById('messenger-feedback');

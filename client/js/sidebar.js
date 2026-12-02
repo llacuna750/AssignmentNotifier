@@ -60,7 +60,7 @@ function sidebarSignOut() {
 
         try {
             // * Ask the server to end the current authenticated session.
-            const response = await fetch('http://localhost:3000/api/v1/auth/sign-out', {
+            const response = await fetch(`${window.API_BASE_URL}/api/v1/auth/sign-out`, {
                 method: 'POST',
                 credentials: 'include',
             });

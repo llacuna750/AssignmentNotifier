@@ -1,7 +1,7 @@
 import { createCalendarView, parsePhtDueDate } from './calendar.js';
 import { confirmDelete } from './delete-confirmation.js';
 
-const apiBaseUrl = 'http://localhost:3000';
+const apiBaseUrl = window.API_BASE_URL;
 const appTimeZone = 'Asia/Manila';
 const openButton = document.getElementById('open-assignment-dialog');
 const dialog = document.getElementById('assignment-dialog');

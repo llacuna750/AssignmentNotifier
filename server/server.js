@@ -20,10 +20,24 @@ import { startMessengerReminderWorker } from "./modules/messenger/messenger.remi
 
 const app = express();
 
-// Enable CORS for specific origins
+// Allow the deployed app origin and local development origins.
+const allowedOrigins = new Set(
+  [
+    process.env.APP_URL,
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+  ]
+    .filter(Boolean)
+    .map((origin) => new URL(origin).origin),
+);
+
 app.use(
   cors({
-    origin: ["http://127.0.0.1:5500", "http://localhost:5500"],
+    origin(origin, callback) {
+      callback(null, !origin || allowedOrigins.has(origin));
+    },
     // Allow the browser to send and receive the auth cookie on API requests.
     // Frontend fetch calls must also set credentials: "include".
     credentials: true,

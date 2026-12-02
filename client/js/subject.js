@@ -3,7 +3,7 @@ import { confirmDelete } from './delete-confirmation.js';
 
 // * Opens the subject dialog and saves subjects to the authenticated API.
 function subjectDialog() {
-    const apiBaseUrl = 'http://localhost:3000';
+    const apiBaseUrl = window.API_BASE_URL;
     const addButton = document.getElementById('open-subject-dialog');
     const dialog = document.getElementById('subject-dialog');
     const form = document.getElementById('add-subject-form');

@@ -1,4 +1,4 @@
-const apiBaseUrl = "http://localhost:3000";
+const apiBaseUrl = window.API_BASE_URL;
 const welcomeHeading = document.getElementById("dashboard-welcome");
 
 async function loadDashboardWelcome() {
