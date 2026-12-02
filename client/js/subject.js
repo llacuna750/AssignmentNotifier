@@ -1,4 +1,5 @@
 // Subject dialog, logo upload, and subject-list behavior.
+import { confirmDelete } from './delete-confirmation.js';
 
 // * Opens the subject dialog and saves subjects to the authenticated API.
 function subjectDialog() {
@@ -211,10 +212,7 @@ function subjectDialog() {
             'Update',
             'subject-action-edit',
             '',
-            () => {
-                setCardActionsOpen(card, false);
-                openSubjectDialog(subject);
-            },
+            () => openSubjectDialog(subject),
         );
         const deleteButton = makeSubjectAction(
             'Delete',
@@ -227,48 +225,8 @@ function subjectDialog() {
         actions.append(editButton, deleteButton);
         card.append(actions);
 
-        card.addEventListener('click', (event) => {
-            const isTouchInteraction = event.pointerType === 'touch'
-                || window.matchMedia('(hover: none)').matches;
-            if (!isTouchInteraction) return;
-            if (event.target.closest?.('.subject-action-button')) return;
-
-            const willOpen = card.dataset.actionsOpen !== 'true';
-            setCardActionsOpen(card, willOpen);
-            if (!willOpen) card.blur();
-        });
-
         return card;
     }
-
-    function setCardActionsOpen(card, isOpen) {
-        if (isOpen) {
-            subjectList.querySelectorAll('.subject-card[data-actions-open="true"]').forEach((openCard) => {
-                if (openCard !== card) setCardActionsOpen(openCard, false);
-            });
-            card.dataset.actionsOpen = 'true';
-        }
-        else delete card.dataset.actionsOpen;
-
-    }
-
-    function closeOpenActionsOutsideCard(event) {
-        if (event.target.closest?.('.subject-card[data-actions-open="true"]')) return;
-
-        subjectList.querySelectorAll('.subject-card[data-actions-open="true"]').forEach((card) => {
-            setCardActionsOpen(card, false);
-        });
-
-        if (event.type === 'click') {
-            subjectList.querySelectorAll('.subject-card:focus-within').forEach((card) => {
-                card.querySelector(':focus')?.blur();
-                if (card === document.activeElement) card.blur();
-            });
-        }
-    }
-
-    document.addEventListener('click', closeOpenActionsOutsideCard);
-    document.addEventListener('focusin', closeOpenActionsOutsideCard);
 
     function addSubjectCard(subject, newest = false) {
         const card = createSubjectCard(subject);
@@ -330,39 +288,42 @@ function subjectDialog() {
     }
 
     async function deleteSubject(subject, card) {
-        const confirmed = window.confirm(`Delete "${subject.title}"? This cannot be undone.`);
-        if (!confirmed) return;
+        await confirmDelete({
+            itemType: 'subject',
+            itemName: subject.title,
+            onDelete: async () => {
+                const actionButtons = card.querySelectorAll('.subject-action-button');
+                actionButtons.forEach((button) => {
+                    button.disabled = true;
+                });
+                feedback.textContent = `Deleting ${subject.title}…`;
 
-        const actionButtons = card.querySelectorAll('.subject-action-button');
-        actionButtons.forEach((button) => {
-            button.disabled = true;
+                try {
+                    const response = await fetch(`${apiBaseUrl}/api/v1/subjects/${subject.id}`, {
+                        method: 'DELETE',
+                        credentials: 'include',
+                    });
+                    const result = await response.json().catch(() => ({}));
+
+                    if (!response.ok) {
+                        throw new Error(result.message || 'Could not delete this subject. Please try again.');
+                    }
+
+                    card.remove();
+                    subjectSection.hidden = subjectList.children.length === 0;
+                    feedback.textContent = 'Subject deleted.';
+                } catch (error) {
+                    feedback.textContent = error instanceof Error
+                        ? error.message
+                        : 'Could not delete this subject. Please try again.';
+                    actionButtons.forEach((button) => {
+                        button.disabled = false;
+                    });
+                    throw error;
+                }
+            },
         });
-        feedback.textContent = `Deleting ${subject.title}…`;
-
-        try {
-            const response = await fetch(`${apiBaseUrl}/api/v1/subjects/${subject.id}`, {
-                method: 'DELETE',
-                credentials: 'include',
-            });
-            const result = await response.json().catch(() => ({}));
-
-            if (!response.ok) {
-                throw new Error(result.message || 'Could not delete this subject. Please try again.');
-            }
-
-            card.remove();
-            subjectSection.hidden = subjectList.children.length === 0;
-            feedback.textContent = 'Subject deleted.';
-        } catch (error) {
-            feedback.textContent = error instanceof Error
-                ? error.message
-                : 'Could not delete this subject. Please try again.';
-            actionButtons.forEach((button) => {
-                button.disabled = false;
-            });
-        }
     }
-
     addButton.addEventListener('click', () => {
         openSubjectDialog();
     });

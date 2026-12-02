@@ -85,6 +85,8 @@ const initassignmentTable = `
       id int primary key auto_increment,
       title varchar(150) not null,
       due_date datetime not null,
+      remind_at datetime null default null,
+      reminder_sent_at datetime null default null,
       status enum('pending', 'in_progress', 'completed') default 'pending',
       started_at datetime null default null,
       completed_session_started_at datetime null default null,
@@ -123,6 +125,46 @@ const migrateAssignmentReminderTimestamp = `
   AFTER completed_at;
 `;
 
+// User-selected reminder timestamps are timezone-free PHT values, matching due_date.
+const migrateAssignmentScheduledReminder = `
+  ALTER TABLE assignments
+    ADD COLUMN IF NOT EXISTS remind_at DATETIME NULL DEFAULT NULL AFTER due_date,
+    ADD COLUMN IF NOT EXISTS reminder_sent_at DATETIME NULL DEFAULT NULL AFTER remind_at;
+`;
+
+const createAssignmentRemindersTable = `
+  CREATE TABLE IF NOT EXISTS assignment_reminders (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    assignment_id INT NOT NULL,
+    slot_number TINYINT UNSIGNED NOT NULL,
+    remind_at DATETIME NOT NULL,
+    sent_at DATETIME NULL DEFAULT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_assignment_reminder_slot (assignment_id, slot_number),
+    KEY idx_assignment_reminders_due (sent_at, remind_at, assignment_id),
+    CONSTRAINT fk_assignment_reminders_assignment
+      FOREIGN KEY (assignment_id) REFERENCES assignments(id)
+      ON DELETE CASCADE
+      ON UPDATE CASCADE
+  ) ENGINE=InnoDB;
+`;
+
+// Move reminders created by the earlier single-reminder schema into slot 1 once.
+const migrateSingleAssignmentReminders = `
+  INSERT IGNORE INTO assignment_reminders (assignment_id, slot_number, remind_at, sent_at)
+  SELECT assignments.id, 1, assignments.remind_at, assignments.reminder_sent_at
+    FROM assignments
+   WHERE assignments.remind_at IS NOT NULL;
+`;
+
+const clearMigratedAssignmentReminderColumns = `
+  UPDATE assignments
+     SET remind_at = NULL, reminder_sent_at = NULL
+   WHERE remind_at IS NOT NULL;
+`;
+
 async function ensureIndex(tableName, indexName, createIndexSql) {
   const [existingIndexes] = await pool.execute(
     `SELECT 1
@@ -153,6 +195,10 @@ const initializaDatabase = async () => {
     await pool.execute(migrateCompletedSessionStartedAt);
     await pool.execute(migrateAssignmentCompletedAt);
     await pool.execute(migrateAssignmentReminderTimestamp);
+    await pool.execute(migrateAssignmentScheduledReminder);
+    await pool.execute(createAssignmentRemindersTable);
+    await pool.execute(migrateSingleAssignmentReminders);
+    await pool.execute(clearMigratedAssignmentReminderColumns);
     await ensureIndex(
       "assignments",
       "idx_assignments_24h_reminder",

@@ -1,4 +1,5 @@
 import { createCalendarView, parsePhtDueDate } from './calendar.js';
+import { confirmDelete } from './delete-confirmation.js';
 
 const apiBaseUrl = 'http://localhost:3000';
 const appTimeZone = 'Asia/Manila';
@@ -18,6 +19,9 @@ const assignmentDetailCompletedAt = document.querySelector('[data-assignment-det
 const assignmentDetailTimeSpent = document.querySelector('[data-assignment-detail="time-spent"]');
 const titleInput = document.getElementById('assignment-title');
 const dueDateInput = document.getElementById('assignment-due-date');
+const reminderCountInputs = [...document.querySelectorAll('input[name="reminder_count"]')];
+const reminderSlotsContainer = document.getElementById('assignment-reminder-slots');
+const reminderWarning = document.getElementById('assignment-reminder-warning');
 const countdownPreview = document.getElementById('assignment-countdown-preview');
 const subjectSelect = document.getElementById('assignment-subject');
 const instructorField = document.getElementById('assignment-instructor-field');
@@ -40,7 +44,7 @@ if (
     assignmentDetailsStatus && assignmentDetailSubject && assignmentDetailInstructor && assignmentDetailDueDate &&
     assignmentDetailStatus &&
     assignmentDetailStartedAt && assignmentDetailCompletedAt && assignmentDetailTimeSpent &&
-    titleInput && dueDateInput && subjectSelect &&
+    titleInput && dueDateInput && reminderCountInputs.length && reminderSlotsContainer && reminderWarning && subjectSelect &&
     instructorField && instructorInput && statusField && statusSelect && dialogStatus && submitButton &&
     assignmentLists.length
 ) {
@@ -53,6 +57,7 @@ if (
     let editingAssignment = null;
     let isSaving = false;
     let feedbackTimer = 0;
+    let reminderDrafts = new Map();
     let countdownInterval = 0;
     let countdownRefreshVersion = 0;
     let countdownApiPromise = null;
@@ -164,6 +169,55 @@ if (
     function toDatabaseDateTime(value) {
         const inputValue = toDateTimeInputValue(value);
         return inputValue ? inputValue.replace('T', ' ') : '';
+    }
+
+    function formatPhtDateTime(value) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(
+            toDateTimeInputValue(value),
+        );
+        if (!match) return 'Date not set';
+
+        const [, year, month, day, hours, minutes, seconds] = match.map(Number);
+        const calendarValue = new Date(0);
+        calendarValue.setUTCFullYear(year, month - 1, day);
+        calendarValue.setUTCHours(hours, minutes, seconds, 0);
+        const dateLabel = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'UTC',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+        }).format(calendarValue);
+        const timeLabel = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'UTC',
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle: 'h12',
+        }).format(calendarValue);
+        return `${dateLabel} • ${timeLabel} PHT`;
+    }
+
+    function subtractPhtCalendarDays(dateValue, days, temporal) {
+        const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})$/.exec(
+            toDateTimeInputValue(dateValue),
+        );
+        if (!match) return '';
+
+        let datePart;
+        if (temporal?.PlainDate) {
+            datePart = temporal.PlainDate.from(match[1]).subtract({ days }).toString();
+        } else {
+            const [year, month, day] = match[1].split('-').map(Number);
+            const calendarDate = new Date(0);
+            calendarDate.setUTCHours(0, 0, 0, 0);
+            calendarDate.setUTCFullYear(year, month - 1, day - days);
+            datePart = [
+                String(calendarDate.getUTCFullYear()).padStart(4, '0'),
+                String(calendarDate.getUTCMonth() + 1).padStart(2, '0'),
+                String(calendarDate.getUTCDate()).padStart(2, '0'),
+            ].join('-');
+        }
+
+        return `${datePart}T${match[2]}`;
     }
 
     function toDateTime(value) {
@@ -627,12 +681,161 @@ if (
     }
 
     function updateCountdownPreview() {
-        if (!countdownPreview) return;
-
         const dateValue = dueDateInput.value;
-        countdownPreview.dataset.countdownDate = dateValue;
-        countdownPreview.hidden = !dateValue;
+        if (countdownPreview) {
+            countdownPreview.dataset.countdownDate = dateValue;
+            countdownPreview.hidden = !dateValue;
+        }
+        updateReminderPreview();
         refreshCountdownManager();
+    }
+
+    function getSelectedReminderCount() {
+        const selected = reminderCountInputs.find((input) => input.checked);
+        return selected ? Number(selected.value) : 0;
+    }
+
+    function setReminderDrafts(reminders = []) {
+        reminderDrafts = new Map(reminders.map((reminder) => [
+            Number(reminder.slot_number),
+            toDateTimeInputValue(reminder.remind_at),
+        ]));
+    }
+
+    function rememberReminderInputs() {
+        for (const input of reminderSlotsContainer.querySelectorAll('[data-reminder-slot-input]')) {
+            reminderDrafts.set(Number(input.dataset.reminderSlotNumber), input.value);
+        }
+    }
+
+    function renderReminderSlots() {
+        const slotCount = getSelectedReminderCount();
+        const slots = [];
+
+        for (let slotNumber = 1; slotNumber <= slotCount; slotNumber += 1) {
+            const fieldset = document.createElement('fieldset');
+            fieldset.className = 'assignment-reminder-slot subject-field';
+            fieldset.dataset.reminderSlot = String(slotNumber);
+
+            const legend = document.createElement('legend');
+            legend.textContent = `Reminder ${slotNumber}`;
+
+            const deadline = document.createElement('p');
+            deadline.className = 'assignment-reminder-deadline';
+            const deadlineLabel = document.createElement('span');
+            deadlineLabel.textContent = 'Current deadline:';
+            const deadlineValue = document.createElement('strong');
+            deadlineValue.dataset.reminderDeadline = '';
+            deadline.append(deadlineLabel, deadlineValue);
+
+            const presets = document.createElement('div');
+            presets.className = 'assignment-reminder-presets';
+            presets.setAttribute('role', 'group');
+            presets.setAttribute('aria-label', `Reminder ${slotNumber} presets`);
+            for (const daysBefore of [10, 5, 1]) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.reminderDays = String(daysBefore);
+                button.dataset.reminderSlotNumber = String(slotNumber);
+                button.textContent = `${daysBefore} day${daysBefore === 1 ? '' : 's'} before`;
+                presets.append(button);
+            }
+
+            const inputId = `assignment-reminder-${slotNumber}`;
+            const helpId = `${inputId}-help`;
+            const label = document.createElement('label');
+            label.htmlFor = inputId;
+            label.textContent = `Custom reminder date and time (PHT)`;
+
+            const input = document.createElement('input');
+            input.id = inputId;
+            input.name = `reminders[${slotNumber}].remind_at`;
+            input.type = 'datetime-local';
+            input.step = '1';
+            input.autocomplete = 'off';
+            input.required = true;
+            input.dataset.reminderSlotInput = '';
+            input.dataset.reminderSlotNumber = String(slotNumber);
+            input.setAttribute('aria-describedby', `${helpId} assignment-reminder-warning`);
+            input.value = reminderDrafts.get(slotNumber) || '';
+
+            const help = document.createElement('span');
+            help.className = 'assignment-date-help';
+            help.id = helpId;
+            help.textContent = 'Choose a preset or set an exact time. Times use PHT.';
+
+            fieldset.append(legend, deadline, presets, label, input, help);
+            slots.push(fieldset);
+        }
+
+        reminderSlotsContainer.replaceChildren(...slots);
+        updateReminderPreview();
+    }
+
+    function updateReminderPreview({ validate = false, showWarning = false } = {}) {
+        const dueValue = dueDateInput.value ? toDateTimeInputValue(dueDateInput.value) : '';
+        const dueDateTime = dueValue ? toDatabaseDateTime(dueValue) : '';
+        const warnings = [];
+
+        for (const input of reminderSlotsContainer.querySelectorAll('[data-reminder-slot-input]')) {
+            const slotNumber = Number(input.dataset.reminderSlotNumber);
+            const deadlineValue = input.closest('[data-reminder-slot]')?.querySelector('[data-reminder-deadline]') ||
+                input.closest('.assignment-reminder-slot')?.querySelector('[data-reminder-deadline]');
+            if (deadlineValue) {
+                deadlineValue.textContent = dueValue ? formatPhtDateTime(dueValue) : 'Choose a deadline above.';
+            }
+
+            const reminderValue = input.value ? toDatabaseDateTime(input.value) : '';
+            const isAfterDeadline = Boolean(dueDateTime && reminderValue && reminderValue > dueDateTime);
+            const message = isAfterDeadline
+                ? `Reminder ${slotNumber} must be scheduled on or before the assignment deadline.`
+                : '';
+            if (message) warnings.push(message);
+            input.setCustomValidity(validate ? message : '');
+            if (validate && message) input.setAttribute('aria-invalid', 'true');
+            else input.removeAttribute('aria-invalid');
+        }
+
+        reminderWarning.textContent = showWarning ? warnings.join(' ') : '';
+        reminderWarning.hidden = !showWarning || warnings.length === 0;
+        return warnings.length > 0;
+    }
+
+    async function applyReminderPreset(slotNumber, daysBefore) {
+        const dueValue = toDateTimeInputValue(dueDateInput.value);
+        const input = reminderSlotsContainer.querySelector(
+            `[data-reminder-slot-input][data-reminder-slot-number="${slotNumber}"]`,
+        );
+        if (!dueValue || !input) {
+            dialogStatus.textContent = 'Choose a deadline before selecting a reminder preset.';
+            dueDateInput.focus();
+            return;
+        }
+
+        try {
+            const api = await loadCountdownApi();
+            if (!input.isConnected) return;
+            const latestDueValue = toDateTimeInputValue(dueDateInput.value);
+            const presetValue = subtractPhtCalendarDays(latestDueValue, daysBefore, api?.temporal);
+            if (!presetValue) throw new Error('Could not calculate the reminder date.');
+            input.value = presetValue;
+            rememberReminderInputs();
+            dialogStatus.textContent = '';
+            updateReminderPreview({ validate: true, showWarning: true });
+        } catch (error) {
+            dialogStatus.textContent = error instanceof Error
+                ? error.message
+                : 'Could not calculate the reminder date.';
+        }
+    }
+
+    function getReminderPayload() {
+        const reminders = [...reminderSlotsContainer.querySelectorAll('[data-reminder-slot-input]')]
+            .map((input) => ({
+                slot_number: Number(input.dataset.reminderSlotNumber),
+                remind_at: toDatabaseDateTime(input.value),
+            }));
+        return { reminder_count: getSelectedReminderCount(), reminders };
     }
 
     function getStatusLabel(status) {
@@ -1129,6 +1332,8 @@ if (
             body: JSON.stringify({
                 title: updatedValues.title,
                 due_date: toDatabaseDateTime(updatedValues.due_date),
+                reminder_count: updatedValues.reminder_count,
+                reminders: updatedValues.reminders,
                 subject_id: Number(updatedValues.subject_id),
                 status: updatedValues.status,
                 time_zone: getLocalTimeZone(),
@@ -1213,26 +1418,29 @@ if (
     async function deleteAssignment(assignment, control) {
         const id = String(assignment.id);
         if (pendingAssignmentIds.has(id)) return;
-        if (!window.confirm(`Delete "${assignment.title}"? This cannot be undone.`)) return;
 
-        pendingAssignmentIds.add(id);
-        const effectFinished = waitForStanaEffect(control);
-        try {
-            if (!assignment.localOnly) {
-                await requestJson(`/api/v1/assignments/${encodeURIComponent(assignment.id)}`, {
-                    method: 'DELETE',
-                });
-            }
+        await confirmDelete({
+            itemType: 'assignment',
+            itemName: assignment.title,
+            onDelete: async () => {
+                pendingAssignmentIds.add(id);
+                const effectFinished = waitForStanaEffect(control);
+                try {
+                    if (!assignment.localOnly) {
+                        await requestJson(`/api/v1/assignments/${encodeURIComponent(assignment.id)}`, {
+                            method: 'DELETE',
+                        });
+                    }
 
-            assignments = assignments.filter((item) => String(item.id) !== id);
-            updateAssignmentStats();
-            await effectFinished;
-            removeAssignmentCards(id);
-        } catch (error) {
-            showFeedback(error instanceof Error ? error.message : 'Could not delete this assignment.');
-        } finally {
-            pendingAssignmentIds.delete(id);
-        }
+                    assignments = assignments.filter((item) => String(item.id) !== id);
+                    updateAssignmentStats();
+                    await effectFinished;
+                    removeAssignmentCards(id);
+                } finally {
+                    pendingAssignmentIds.delete(id);
+                }
+            },
+        });
     }
 
     function addSubjectOption(subject) {
@@ -1256,6 +1464,14 @@ if (
         statusSelect.value = assignment ? normalizeStatus(assignment.status) : 'pending';
         titleInput.value = assignment?.title || '';
         dueDateInput.value = toDateTimeInputValue(assignment?.due_date);
+        const currentReminders = assignment?.reminders || [];
+        const reminderCount = assignment
+            ? Number(assignment.reminder_count ?? currentReminders.length)
+            : 1;
+        const selectedReminderCount = reminderCountInputs.find((input) => Number(input.value) === reminderCount);
+        if (selectedReminderCount) selectedReminderCount.checked = true;
+        setReminderDrafts(currentReminders);
+        renderReminderSlots();
         dialog.showModal();
         updateCountdownPreview();
         titleInput.focus();
@@ -1298,6 +1514,8 @@ if (
             body: JSON.stringify({
                 title: values.title,
                 due_date: toDatabaseDateTime(values.due_date),
+                reminder_count: values.reminder_count,
+                reminders: values.reminders,
                 subject_id: Number(subject.id),
             }),
         });
@@ -1307,6 +1525,8 @@ if (
             ...result.data,
             title: result.data.title || values.title,
             due_date: result.data.due_date || values.due_date,
+            reminder_count: result.data.reminder_count ?? values.reminder_count,
+            reminders: result.data.reminders ?? values.reminders,
             status: normalizeStatus(result.data.status),
             subject_id: result.data.subject_id ?? subject.id,
             subject,
@@ -1322,12 +1542,39 @@ if (
     openButton.addEventListener('click', () => { void openAssignmentDialog(); });
     subjectSelect.addEventListener('change', showInstructorForSelectedSubject);
     dueDateInput.addEventListener('input', updateCountdownPreview);
+    dueDateInput.addEventListener('change', () => updateReminderPreview({ validate: true, showWarning: true }));
+    reminderCountInputs.forEach((input) => {
+        input.addEventListener('change', () => {
+            rememberReminderInputs();
+            renderReminderSlots();
+        });
+    });
+    reminderSlotsContainer.addEventListener('input', (event) => {
+        if (!(event.target instanceof HTMLInputElement) || !event.target.matches('[data-reminder-slot-input]')) return;
+        rememberReminderInputs();
+        updateReminderPreview();
+    });
+    reminderSlotsContainer.addEventListener('change', (event) => {
+        if (!(event.target instanceof HTMLInputElement) || !event.target.matches('[data-reminder-slot-input]')) return;
+        rememberReminderInputs();
+        updateReminderPreview({ validate: true, showWarning: true });
+    });
+    reminderSlotsContainer.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest('[data-reminder-days][data-reminder-slot-number]');
+        if (!button) return;
+        void applyReminderPreset(
+            Number(button.dataset.reminderSlotNumber),
+            Number(button.dataset.reminderDays),
+        );
+    });
     titleInput.addEventListener('input', () => titleInput.setCustomValidity(''));
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         dialogStatus.textContent = '';
         titleInput.setCustomValidity(titleInput.value.trim() ? '' : 'Enter an assignment title.');
+        updateReminderPreview({ validate: true, showWarning: true });
         if (!form.reportValidity()) return;
 
         const selectedSubject = getSelectedSubject();
@@ -1344,6 +1591,7 @@ if (
         const values = {
             title: titleInput.value.trim(),
             due_date: dueDateInput.value,
+            ...getReminderPayload(),
             subject_id: selectedSubject.id,
             status: editingAssignment ? normalizeStatus(statusSelect.value) : 'pending',
             subject: selectedSubject,
@@ -1388,6 +1636,8 @@ if (
 
     dialog.addEventListener('close', () => {
         form.reset();
+        setReminderDrafts([]);
+        renderReminderSlots();
         if (countdownPreview) {
             countdownPreview.hidden = true;
             countdownPreview.dataset.countdownDate = '';

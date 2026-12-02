@@ -148,43 +148,111 @@ async function consumeLinkChallenge({ codeHash, pageId, psid, linkedAt }) {
   }
 }
 
-async function findReminderCandidates({ pageId, nowPht, dueByPht, windowSincePht }) {
-  const [rows] = await pool.execute(
-    `SELECT assignments.id,
-            assignments.title,
-            DATE_FORMAT(assignments.due_date, '%Y-%m-%d %H:%i:%s') AS due_date,
-            assignments.status,
-            assignments.subject_id,
-            subjects.title AS subject_title,
-            users.id AS user_id,
-            users.name AS user_name,
-            users.messenger_psid,
-            users.messenger_page_id,
-            DATE_FORMAT(users.messenger_last_inbound_at, '%Y-%m-%d %H:%i:%s') AS messenger_last_inbound_at
-       FROM assignments
-       INNER JOIN subjects ON subjects.id = assignments.subject_id
-       INNER JOIN users ON users.id = subjects.user_id
-      WHERE assignments.status IN ('pending', 'in_progress')
-        AND assignments.due_date > ?
-        AND assignments.due_date <= ?
-        AND assignments.notified_24h_at IS NULL
+const reminderCandidateSelect = `
+    SELECT assignment_reminders.id AS reminder_id,
+           assignment_reminders.assignment_id,
+           assignment_reminders.slot_number,
+           assignments.title,
+           DATE_FORMAT(assignments.due_date, '%Y-%m-%d %H:%i:%s') AS due_date,
+           DATE_FORMAT(assignment_reminders.remind_at, '%Y-%m-%d %H:%i:%s') AS remind_at,
+           assignments.status,
+           assignments.subject_id,
+           subjects.title AS subject_title,
+           users.id AS user_id,
+           users.name AS user_name,
+           users.messenger_psid,
+           users.messenger_page_id,
+           DATE_FORMAT(users.messenger_last_inbound_at, '%Y-%m-%d %H:%i:%s') AS messenger_last_inbound_at
+      FROM assignment_reminders
+      INNER JOIN assignments ON assignments.id = assignment_reminders.assignment_id
+      INNER JOIN subjects ON subjects.id = assignments.subject_id
+      INNER JOIN users ON users.id = subjects.user_id`;
+
+function dueReminderSql() {
+  return `assignments.status IN ('pending', 'in_progress')
+        AND assignment_reminders.sent_at IS NULL
+        AND assignment_reminders.remind_at IS NOT NULL
+        AND assignment_reminders.remind_at <= ?`;
+}
+
+function reminderDeliveryEligibilitySql() {
+  return `${dueReminderSql()}
         AND users.messenger_reminders_enabled = 1
         AND users.messenger_page_id = ?
         AND users.messenger_psid IS NOT NULL
-        AND users.messenger_last_inbound_at > ?
-      ORDER BY assignments.due_date ASC`,
-    [nowPht, dueByPht, pageId, windowSincePht],
+        AND users.messenger_last_inbound_at > ?`;
+}
+
+async function findReminderCandidates({ nowPht }) {
+  const [rows] = await pool.execute(
+    `${reminderCandidateSelect}
+      WHERE ${dueReminderSql()}
+      ORDER BY assignment_reminders.remind_at ASC, assignment_reminders.id ASC`,
+    [nowPht],
   );
   return rows;
 }
 
-async function markReminderSent({ assignmentId, dueDate, sentAt }) {
-  const [result] = await pool.execute(
-    `UPDATE assignments
-        SET notified_24h_at = ?
-      WHERE id = ? AND due_date = ? AND notified_24h_at IS NULL
-        AND status IN ('pending', 'in_progress')`,
-    [sentAt, assignmentId, dueDate],
+async function findReminderCandidateById({ reminderId, assignmentId, pageId, nowPht, windowSincePht }, database = pool) {
+  const [rows] = await database.execute(
+    `${reminderCandidateSelect}
+      WHERE assignment_reminders.id = ?
+        AND assignments.id = ?
+        AND ${reminderDeliveryEligibilitySql()}
+      LIMIT 1`,
+    [reminderId, assignmentId, nowPht, pageId, windowSincePht],
+  );
+  return rows[0] || null;
+}
+
+async function acquireReminderLock(assignmentId, reminderId) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    // Shared assignment lock prevents completion/deletion during dispatch while allowing
+    // different reminder slots for the same assignment to send concurrently.
+    const [assignmentRows] = await connection.execute(
+      "SELECT id FROM assignments WHERE id = ? LOCK IN SHARE MODE",
+      [assignmentId],
+    );
+    if (!assignmentRows.length) {
+      await connection.rollback();
+      connection.release();
+      return null;
+    }
+    const [reminderRows] = await connection.execute(
+      `SELECT id
+         FROM assignment_reminders
+        WHERE id = ? AND assignment_id = ?
+        FOR UPDATE`,
+      [reminderId, assignmentId],
+    );
+    if (reminderRows.length) return { connection, transactionOpen: true };
+    await connection.rollback();
+  } catch (error) {
+    await connection.rollback().catch(() => {});
+    connection.release();
+    throw error;
+  }
+  connection.release();
+  return null;
+}
+
+async function releaseReminderLock(lock) {
+  if (!lock) return;
+  try {
+    if (lock.transactionOpen) await lock.connection.rollback();
+  } finally {
+    lock.connection.release();
+  }
+}
+
+async function markReminderSent({ reminderId, assignmentId, remindAt, sentAt }, database = pool) {
+  const [result] = await database.execute(
+    `UPDATE assignment_reminders
+        SET sent_at = ?
+      WHERE id = ? AND assignment_id = ? AND remind_at = ? AND sent_at IS NULL`,
+    [sentAt, reminderId, assignmentId, remindAt],
   );
   return result.affectedRows > 0;
 }
@@ -197,5 +265,8 @@ export {
   recordInboundMessage,
   consumeLinkChallenge,
   findReminderCandidates,
+  findReminderCandidateById,
+  acquireReminderLock,
+  releaseReminderLock,
   markReminderSent,
 };

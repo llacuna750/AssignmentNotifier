@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="./css/theme.css" />
     <link rel="stylesheet" href="./css/messenger.css" />
     <link rel="stylesheet" href="../node_modules/hover.css/css/hover.css">
+    <link rel="shortcut icon" href="images/ReminderIcon2.jpg" type="image/x-icon">
 </head>
 
 <body>
@@ -216,7 +217,8 @@
 
         <dialog class="subject-dialog assignment-dialog" id="assignment-dialog"
             aria-labelledby="assignment-dialog-title">
-            <form class="subject-dialog-form" id="create-assignment-form">
+            <form class="subject-dialog-form" id="create-assignment-form"
+                aria-labelledby="assignment-dialog-title">
                 <div class="subject-dialog-header">
                     <div>
                         <h2 id="assignment-dialog-title">Create Assignment</h2>
@@ -247,6 +249,38 @@
                         <span class="assignment-countdown-value" data-countdown-value></span>
                     </p>
                 </div>
+
+                <fieldset class="assignment-reminder-field subject-field">
+                    <legend>Reminder setup</legend>
+                    <span class="assignment-date-help" id="assignment-reminder-help">
+                        Reminder times use Philippines Time (PHT). You can combine presets and custom times.
+                    </span>
+                    <fieldset class="assignment-reminder-count">
+                        <legend>How many reminders?</legend>
+                        <div class="assignment-reminder-count-options">
+                            <label class="assignment-reminder-count-option" for="assignment-reminder-count-1">
+                                <input id="assignment-reminder-count-1" name="reminder_count" type="radio" value="1"
+                                    checked />
+                                <span>1 (Once)</span>
+                            </label>
+                            <label class="assignment-reminder-count-option" for="assignment-reminder-count-2">
+                                <input id="assignment-reminder-count-2" name="reminder_count" type="radio" value="2" />
+                                <span>2 (Twice)</span>
+                            </label>
+                            <label class="assignment-reminder-count-option" for="assignment-reminder-count-3">
+                                <input id="assignment-reminder-count-3" name="reminder_count" type="radio" value="3" />
+                                <span>3 (Thrice)</span>
+                            </label>
+                            <label class="assignment-reminder-count-option" for="assignment-reminder-count-0">
+                                <input id="assignment-reminder-count-0" name="reminder_count" type="radio" value="0" />
+                                <span>No reminders</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <div class="assignment-reminder-slots" id="assignment-reminder-slots" aria-live="polite"></div>
+                    <p class="assignment-reminder-warning" id="assignment-reminder-warning" role="status"
+                        aria-live="polite" hidden></p>
+                </fieldset>
 
                 <div class="subject-field">
                     <label for="assignment-subject">Subject</label>
@@ -441,6 +475,23 @@
                 </div>
             </form>
         </dialog>
+
+        <div class="delete-confirmation" id="delete-confirmation" hidden>
+            <section class="delete-confirmation-panel" role="alertdialog" aria-modal="true"
+                aria-labelledby="delete-confirmation-title" aria-describedby="delete-confirmation-message"
+                tabindex="-1">
+                <h2 id="delete-confirmation-title">Delete item?</h2>
+                <p id="delete-confirmation-message"></p>
+                <p class="delete-confirmation-error" id="delete-confirmation-error" role="status"
+                    aria-live="polite"></p>
+                <div class="subject-dialog-actions delete-confirmation-actions">
+                    <button class="subject-cancel" id="delete-confirmation-cancel" type="button">Cancel</button>
+                    <button class="delete-confirmation-submit" id="delete-confirmation-submit" type="button">
+                        Delete
+                    </button>
+                </div>
+            </section>
+        </div>
     </div>
 
 

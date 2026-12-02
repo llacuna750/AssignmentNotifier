@@ -10,6 +10,11 @@
   --bg-light: #f8f9fa;
   --status-content-border: 1px solid #e0e0ee;
   --pharagraph-status-color: #514e4f;
+  --action-control-hover-surface: rgb(107 114 128 / 8%);
+  --action-control-active-surface: rgb(107 114 128 / 13%);
+  --action-control-hover-color: #1d4ed8;
+  --action-control-icon-hover-filter: brightness(1.12);
+  --action-card-hover-surface: rgb(107 114 128 / 4%);
 }
 
 body {
@@ -788,7 +793,7 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 /* Icon container */
@@ -805,22 +810,59 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   border-radius: 50%;
 
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color 150ms ease;
 }
 
 .start-action > .assignment-action-button,
 .start-action > .assignment-start-button {
+  box-sizing: border-box;
+  flex: 0 0 36px;
   padding: 0;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--main-blue-color);
   font: inherit;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
-.start-action > .assignment-action-button:focus-visible,
+.start-action > .assignment-action-button:not(.assignment-action-button--complete):not(.assignment-action-button--cancel):focus-visible,
 .start-action > .assignment-start-button:focus-visible {
+  background-color: var(--action-control-hover-surface);
+  color: var(--action-control-hover-color);
   outline: 2px solid var(--main-blue-color);
   outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .start-action > .assignment-action-button:not(.assignment-action-button--complete):not(.assignment-action-button--cancel):hover:not(:disabled),
+  .start-action > .assignment-start-button:hover:not(:disabled) {
+    background-color: var(--action-control-hover-surface);
+    color: var(--action-control-hover-color);
+  }
+}
+
+.start-action > .assignment-action-button:not(.assignment-action-button--complete):not(.assignment-action-button--cancel):not(:disabled):active,
+.start-action > .assignment-start-button:not(:disabled):active {
+  background-color: var(--action-control-active-surface);
+}
+
+.start-action > .assignment-action-button img,
+.start-action > .assignment-start-button img {
+  transition: filter 150ms ease;
+}
+
+.start-action > .assignment-action-button:not(:disabled):is(:hover, :focus-visible, :active) img,
+.start-action > .assignment-start-button:not(:disabled):is(:hover, :focus-visible, :active) img {
+  filter: var(--action-control-icon-hover-filter);
+}
+
+.start-action > .assignment-action-button:disabled,
+.start-action > .assignment-start-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .start-action > .assignment-action-button--complete,
@@ -828,9 +870,21 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   background: #fef3c7;
 }
 
-.start-action > .assignment-action-button--complete:hover,
-.start-action > .assignment-action-button--cancel:hover {
-  background: #fde68a;
+.start-action > .assignment-action-button--complete:focus-visible,
+.start-action > .assignment-action-button--cancel:focus-visible {
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 2px;
+}
+
+.start-action > .assignment-action-button--complete:not(:disabled):is(:hover, :focus-visible),
+.start-action > .assignment-action-button--cancel:not(:disabled):is(:hover, :focus-visible) {
+  background-image: linear-gradient(var(--action-control-hover-surface), var(--action-control-hover-surface));
+  color: var(--action-control-hover-color);
+}
+
+.start-action > .assignment-action-button--complete:not(:disabled):active,
+.start-action > .assignment-action-button--cancel:not(:disabled):active {
+  background-image: linear-gradient(var(--action-control-active-surface), var(--action-control-active-surface));
 }
 
 .start-action > .assignment-action-button--complete img,
@@ -875,16 +929,102 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   padding: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  border: 1px solid var(--status-content-border);
+  border: var(--status-content-border);
   border-radius: 16px;
   background: var(--main-light-color);
   color: var(--text-dark);
   box-shadow: 0 1.5rem 4rem rgb(17 24 39 / 24%);
 }
 
+.assignment-dialog {
+  inline-size: min(44rem, calc(100dvw - 2rem));
+  max-block-size: min(92dvh, 52rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .subject-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: rgb(44 62 80 / 52%);
   backdrop-filter: blur(2px);
+}
+
+.subject-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.delete-confirmation {
+  position: fixed;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  inset: 0;
+  padding: 1rem;
+  background: rgb(15 23 42 / 58%);
+  backdrop-filter: blur(2px);
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.delete-confirmation[hidden] {
+  display: none;
+}
+
+.delete-confirmation-panel {
+  box-sizing: border-box;
+  width: min(28rem, 100%);
+  max-height: min(90dvh, 48rem);
+  padding: 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border: var(--status-content-border);
+  border-radius: 16px;
+  background: var(--main-light-color);
+  color: var(--text-dark);
+  box-shadow: 0 1.5rem 4rem rgb(17 24 39 / 30%);
+}
+
+.delete-confirmation-panel:focus {
+  outline: none;
+}
+
+.delete-confirmation-panel h2 {
+  margin: 0 0 0.7rem;
+  color: var(--text-dark);
+  font-size: 1.2rem;
+}
+
+.delete-confirmation-panel > p:not(.delete-confirmation-error) {
+  margin: 0;
+  color: var(--pharagraph-status-color);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.delete-confirmation-error:not(:empty) {
+  margin: 0.75rem 0 0;
+  color: #b42318;
+  font-size: 0.86rem;
+}
+
+.delete-confirmation-submit {
+  background: #b42318;
+  color: #fff;
+}
+
+.delete-confirmation-submit:hover:not(:disabled) {
+  background: #912018;
+}
+
+.delete-confirmation-actions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+:root[data-theme="dark"] .delete-confirmation-error:not(:empty) {
+  color: #fca5a5;
 }
 
 .subject-dialog[open] {
@@ -896,6 +1036,160 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   width: 100%;
   min-width: 0;
   padding: 1.5rem;
+}
+
+.assignment-dialog .subject-dialog-form {
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(1.1rem, 2.5vw, 1.75rem);
+}
+
+.assignment-dialog .subject-dialog-header {
+  margin-block-end: 0.1rem;
+  padding-block-end: 1rem;
+  border-block-end: var(--status-content-border);
+}
+
+.assignment-dialog .subject-dialog-header h2 {
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.assignment-dialog .assignment-dialog-description {
+  max-inline-size: 34rem;
+  margin-block-start: 0.45rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.assignment-dialog .subject-field:not([hidden]):not(.assignment-reminder-slot) {
+  margin: 0;
+  padding: 1rem;
+  border: var(--status-content-border);
+  border-radius: 12px;
+  background: var(--bg-light);
+}
+
+.assignment-dialog .subject-field > label {
+  font-size: 0.9rem;
+}
+
+.assignment-dialog .subject-dialog-form input:not([type="file"]),
+.assignment-dialog .subject-dialog-form select {
+  min-height: 48px;
+  border-radius: 10px;
+}
+
+.assignment-dialog .assignment-reminder-field {
+  gap: 0.85rem;
+  padding: 1rem;
+  border: var(--status-content-border);
+  background: var(--bg-light);
+}
+
+.assignment-dialog .assignment-reminder-field > legend {
+  font-size: 0.92rem;
+}
+
+.assignment-dialog .assignment-reminder-count {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.assignment-dialog .assignment-reminder-count > legend {
+  margin-block-end: 0.25rem;
+}
+
+.assignment-dialog .assignment-reminder-count-options {
+  gap: 0.45rem 0.55rem;
+  margin-block-start: 0.35rem;
+}
+
+.assignment-dialog .assignment-reminder-count-option {
+  padding-inline: 0.7rem;
+  border: var(--status-content-border);
+  border-radius: 9px;
+  background: var(--main-light-color);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.assignment-dialog .assignment-reminder-count-option:has(input:checked) {
+  border-color: var(--main-blue-color);
+  background: color-mix(in srgb, var(--main-blue-color) 8%, var(--main-light-color));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--main-blue-color) 30%, transparent);
+}
+
+.assignment-dialog .assignment-reminder-slots {
+  gap: 0.7rem;
+  margin-block-start: 0.1rem;
+}
+
+.assignment-dialog .assignment-reminder-slot {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.95rem 1rem;
+  border: var(--status-content-border);
+  border-radius: 10px;
+  background: var(--main-light-color);
+}
+
+.assignment-dialog .assignment-reminder-deadline {
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: var(--bg-light);
+}
+
+.assignment-dialog .assignment-reminder-presets {
+  gap: 0.45rem;
+}
+
+.assignment-dialog .assignment-reminder-presets button {
+  border-radius: 9px;
+  background: var(--bg-light);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.assignment-dialog .assignment-reminder-presets button:hover {
+  background: color-mix(in srgb, var(--main-blue-color) 8%, var(--main-light-color));
+  transform: translateY(-1px);
+}
+
+.assignment-dialog .assignment-reminder-warning {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid color-mix(in srgb, #b42318 30%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, #b42318 8%, var(--main-light-color));
+}
+
+.assignment-dialog .subject-dialog-status {
+  margin: 0;
+}
+
+.assignment-dialog .subject-dialog-actions {
+  margin-block-start: 0.1rem;
+  padding-block-start: 0.95rem;
+  border-block-start: var(--status-content-border);
+}
+
+.assignment-dialog .subject-dialog-actions button {
+  min-height: 48px;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.assignment-dialog .subject-dialog-actions button:hover:not(:disabled) {
+  box-shadow: 0 0.25rem 0.75rem rgb(15 23 42 / 12%);
+  transform: translateY(-1px);
 }
 
 .assignment-details-content {
@@ -973,6 +1267,196 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 .assignment-date-help {
   color: var(--pharagraph-status-color);
   font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.assignment-reminder-field {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--status-content-border);
+  border-radius: 10px;
+}
+
+.assignment-reminder-field > legend {
+  padding-inline: 0.35rem;
+  color: var(--text-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.assignment-reminder-count {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.assignment-reminder-count > legend,
+.assignment-reminder-slot > legend {
+  padding-inline: 0.25rem;
+  color: var(--text-dark);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.assignment-reminder-count-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+}
+
+.assignment-reminder-count-option {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-dark);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.assignment-reminder-count-option input[type="radio"] {
+  width: auto;
+  min-width: 1rem;
+  min-height: 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--main-blue-color);
+  cursor: pointer;
+}
+
+.assignment-reminder-count-option input[type="radio"]:focus-visible {
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 3px;
+}
+
+.assignment-reminder-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.assignment-reminder-slot {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--status-content-border);
+  border-radius: 9px;
+}
+
+.assignment-reminder-slot > legend {
+  font-weight: 700;
+}
+
+.assignment-reminder-slot[hidden] {
+  display: none;
+}
+
+@supports not (accent-color: var(--main-blue-color)) {
+  .assignment-reminder-count-option {
+    position: relative;
+    padding-inline-start: 1.55rem;
+  }
+
+  .assignment-reminder-count-option input[type="radio"] {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .assignment-reminder-count-option input[type="radio"] + span::before {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    width: 1.05rem;
+    height: 1.05rem;
+    border: 2px solid #767676;
+    border-radius: 50%;
+    background: var(--bg-light);
+    content: "";
+    transform: translateY(-50%);
+  }
+
+  .assignment-reminder-count-option input[type="radio"]:checked + span::before {
+    border-color: var(--main-blue-color);
+    background: var(--main-blue-color);
+  }
+
+  .assignment-reminder-count-option input[type="radio"]:checked + span::after {
+    position: absolute;
+    inset-inline-start: 0.34rem;
+    top: 50%;
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: #fff;
+    content: "";
+    transform: translateY(-50%);
+  }
+
+  .assignment-reminder-count-option input[type="radio"]:focus-visible + span::before {
+    outline: 2px solid var(--text-dark);
+    outline-offset: 2px;
+  }
+}
+
+.assignment-reminder-deadline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+  margin: 0;
+  color: var(--pharagraph-status-color);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.assignment-reminder-deadline strong {
+  color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.assignment-reminder-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.assignment-reminder-presets button {
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--status-content-border);
+  border-radius: 8px;
+  background: var(--bg-light);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.assignment-reminder-presets button:hover {
+  border-color: var(--main-blue-color);
+  color: var(--main-blue-color);
+}
+
+.assignment-reminder-presets button:focus-visible {
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 2px;
+}
+
+.assignment-reminder-warning {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.8rem;
   line-height: 1.4;
 }
 
@@ -1120,7 +1604,7 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   min-width: 0;
   min-height: 44px;
   padding: 0.65rem 0.8rem;
-  border: 1px solid var(--status-content-border);
+  border: var(--status-content-border);
   border-radius: 9px;
   background: var(--bg-light);
   color: var(--text-dark);
@@ -1320,52 +1804,50 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 
 .subject-card {
   position: relative;
-  display: flex;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
   min-width: 0;
   min-height: 4.75rem;
-  overflow: hidden;
   align-items: center;
   padding: 0.9rem 1rem;
   border: var(--status-content-border);
   border-radius: 12px;
   background: var(--main-light-color);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 
 .subject-card-main {
   display: flex;
-  width: 100%;
+  width: auto;
   min-width: 0;
   align-items: center;
   gap: 0.8rem;
-  padding-inline-end: 2rem;
-  transition:
-    opacity 160ms ease,
-    transform 180ms ease;
 }
 
 .subject-card-actions {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: grid;
+  display: flex;
   box-sizing: border-box;
-  width: min(17rem, calc(100% - 2rem));
-  grid-template-columns: repeat(2, minmax(0, 8rem));
-  justify-content: center;
   align-items: center;
-  gap: 0.65rem;
-  margin: auto;
-  padding: 0.5rem;
-  border-radius: inherit;
-  background: rgb(255 255 255 / 96%);
+  justify-content: flex-end;
+  gap: 0.4rem;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(7px);
+  transform: translateX(0.15rem);
   visibility: hidden;
   transition:
-    opacity 170ms ease,
-    transform 190ms ease,
-    visibility 0s linear 190ms;
+    opacity 160ms ease,
+    transform 150ms ease,
+    visibility 0s linear 150ms;
 }
 
 .subject-card:focus-visible {
@@ -1373,35 +1855,43 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   outline-offset: 2px;
 }
 
-.subject-card:focus-within .subject-card-main,
-.subject-card[data-actions-open="true"] .subject-card-main {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-5px);
+.subject-card:focus-within {
+  z-index: 1;
+  border-color: color-mix(in srgb, var(--main-blue-color) 24%, transparent);
+  background: linear-gradient(var(--action-card-hover-surface), var(--action-card-hover-surface)), var(--main-light-color);
 }
 
-.subject-card:focus-within .subject-card-actions,
-.subject-card[data-actions-open="true"] .subject-card-actions {
+.subject-card:focus-within .subject-card-actions {
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
+  transform: translateX(0);
   visibility: visible;
   transition-delay: 0s;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .subject-card:hover .subject-card-main {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(-5px);
+  .subject-card:hover {
+    z-index: 1;
+    border-color: color-mix(in srgb, var(--main-blue-color) 24%, transparent);
+    background: linear-gradient(var(--action-card-hover-surface), var(--action-card-hover-surface)), var(--main-light-color);
   }
 
   .subject-card:hover .subject-card-actions {
     opacity: 1;
     pointer-events: auto;
-    transform: translateY(0);
+    transform: translateX(0);
     visibility: visible;
     transition-delay: 0s;
+  }
+}
+
+@media (hover: none) {
+  .subject-card-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    visibility: visible;
+    transition: none;
   }
 }
 
@@ -1410,21 +1900,37 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   isolation: isolate;
   display: grid;
   min-width: 0;
-  width: 100%;
-  min-height: 2.5rem;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   place-items: center;
-  padding: 0.45rem 0.65rem;
+  padding: 0;
   border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--main-blue-color);
-  color: #ffffff;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--main-blue-color);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0;
   font-weight: 600;
   cursor: pointer;
   transition:
+    border-color 150ms ease,
     background-color 150ms ease,
-    transform 150ms ease;
+    color 150ms ease;
+}
+
+.subject-action-edit::before,
+.subject-action-delete::before {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.subject-action-edit::before {
+  content: "✎";
+}
+
+.subject-action-delete::before {
+  content: "×";
 }
 
 .subject-action-button::after {
@@ -1473,22 +1979,28 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   }
 }
 
-.subject-action-edit:hover {
-  background: #1d4ed8;
-}
-
 .subject-action-delete {
-  border-color: #fecaca;
-  background: #fff1f2;
   color: #b91c1c;
 }
 
-.subject-action-delete:hover {
-  background: #fee2e2;
+.subject-action-edit:hover,
+.subject-action-edit:focus-visible {
+  background-color: var(--action-control-hover-surface);
+  color: var(--action-control-hover-color);
 }
 
-.subject-action-button:active {
-  transform: scale(0.98);
+.subject-action-edit:active {
+  background-color: var(--action-control-active-surface);
+}
+
+.subject-action-delete:hover,
+.subject-action-delete:focus-visible {
+  background-color: rgb(185 28 28 / 8%);
+  color: #b91c1c;
+}
+
+.subject-action-delete:active {
+  background-color: rgb(185 28 28 / 14%);
 }
 
 .subject-action-button:focus-visible {
@@ -1553,19 +2065,51 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
     animation: none;
   }
 
+  .assignment-dialog .assignment-reminder-count-option,
+  .assignment-dialog .assignment-reminder-presets button,
+  .assignment-dialog .subject-dialog-actions button,
+  .subject-card,
   .subject-upload,
   .subject-dialog-actions button,
   .subject-card-actions,
-  .subject-card-main {
+  .subject-card-main,
+  .subject-action-button,
+  .start-action > .assignment-action-button,
+  .start-action > .assignment-start-button {
     transition: none;
   }
 
-  .subject-action-button {
-    transition: background-color 150ms ease;
+  .subject-card:hover,
+  .subject-card:focus-within,
+  .assignment-dialog .assignment-reminder-presets button:hover,
+  .subject-action-button:hover,
+  .subject-action-button:active,
+  .start-action > .assignment-action-button:hover,
+  .start-action > .assignment-action-button:active,
+  .start-action > .assignment-start-button:hover,
+  .start-action > .assignment-start-button:active,
+  .assignment-dialog .subject-dialog-actions button:hover {
+    transform: none;
   }
 
-  .subject-action-button:active {
+  .subject-action-button:active,
+  .assignment-dialog .subject-dialog-actions button:active {
     transform: none;
+  }
+}
+
+@media (max-width: 34rem) {
+  .assignment-dialog {
+    inline-size: calc(100dvw - 1rem);
+    max-block-size: 94dvh;
+  }
+
+  .assignment-dialog .subject-dialog-form {
+    gap: 0.7rem;
+  }
+
+  .assignment-dialog .subject-field:not([hidden]):not(.assignment-reminder-slot) {
+    padding: 0.8rem;
   }
 }
 
@@ -1575,6 +2119,14 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   }
 
   .subject-dialog-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .assignment-dialog .subject-dialog-form {
+    padding: 1rem;
+  }
+
+  .assignment-dialog .subject-dialog-actions {
     grid-template-columns: 1fr;
   }
 }
