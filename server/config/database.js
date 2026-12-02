@@ -34,16 +34,6 @@ const initusersTable = `
   ) ENGINE=InnoDB;
 `;
 
-// Add Messenger account-link fields to existing user tables without changing current rows.
-const migrateMessengerUserFields = `
-  ALTER TABLE users
-    ADD COLUMN IF NOT EXISTS messenger_psid VARCHAR(191) NULL,
-    ADD COLUMN IF NOT EXISTS messenger_page_id VARCHAR(64) NULL,
-    ADD COLUMN IF NOT EXISTS messenger_linked_at DATETIME NULL DEFAULT NULL,
-    ADD COLUMN IF NOT EXISTS messenger_reminders_enabled TINYINT(1) NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS messenger_last_inbound_at DATETIME NULL DEFAULT NULL;
-`;
-
 const createMessengerLinkChallengesTable = `
   CREATE TABLE IF NOT EXISTS messenger_link_challenges (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -105,33 +95,6 @@ const initassignmentTable = `
     ) ENGINE=InnoDB;
   `;
 
-// Upgrade existing assignments tables without changing their current rows.
-const migrateCompletedSessionStartedAt = `
-  ALTER TABLE assignments
-  ADD COLUMN IF NOT EXISTS completed_session_started_at DATETIME NULL DEFAULT NULL
-  AFTER started_at;
-`;
-
-const migrateAssignmentCompletedAt = `
-  ALTER TABLE assignments
-  ADD COLUMN IF NOT EXISTS completed_at DATETIME NULL DEFAULT NULL
-  AFTER completed_session_started_at;
-`;
-
-// Reminder timestamps are stored as timezone-free PHT values, matching due_date.
-const migrateAssignmentReminderTimestamp = `
-  ALTER TABLE assignments
-  ADD COLUMN IF NOT EXISTS notified_24h_at DATETIME NULL DEFAULT NULL
-  AFTER completed_at;
-`;
-
-// User-selected reminder timestamps are timezone-free PHT values, matching due_date.
-const migrateAssignmentScheduledReminder = `
-  ALTER TABLE assignments
-    ADD COLUMN IF NOT EXISTS remind_at DATETIME NULL DEFAULT NULL AFTER due_date,
-    ADD COLUMN IF NOT EXISTS reminder_sent_at DATETIME NULL DEFAULT NULL AFTER remind_at;
-`;
-
 const createAssignmentRemindersTable = `
   CREATE TABLE IF NOT EXISTS assignment_reminders (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -179,12 +142,74 @@ async function ensureIndex(tableName, indexName, createIndexSql) {
   if (!existingIndexes.length) await pool.query(createIndexSql);
 }
 
+// Check INFORMATION_SCHEMA before altering a table because MySQL does not
+// support MariaDB's `ADD COLUMN IF NOT EXISTS` syntax.
+async function ensureColumn(tableName, columnName, definition, afterColumn = null) {
+  const [existingColumns] = await pool.execute(
+    `SELECT 1
+       FROM information_schema.columns
+      WHERE table_schema = DATABASE()
+        AND table_name = ?
+        AND column_name = ?
+      LIMIT 1`,
+    [tableName, columnName],
+  );
+
+  if (existingColumns.length) return;
+
+  const afterClause = afterColumn ? ` AFTER \`${afterColumn}\`` : "";
+  try {
+    await pool.query(
+      `ALTER TABLE \`${tableName}\` ADD COLUMN \`${columnName}\` ${definition}${afterClause}`,
+    );
+  } catch (error) {
+    // Another app instance may have added the column after the metadata check.
+    if (error.code !== "ER_DUP_FIELDNAME") throw error;
+  }
+}
+
+async function migrateMessengerUserFields() {
+  await ensureColumn("users", "messenger_psid", "VARCHAR(191) NULL");
+  await ensureColumn("users", "messenger_page_id", "VARCHAR(64) NULL");
+  await ensureColumn("users", "messenger_linked_at", "DATETIME NULL DEFAULT NULL");
+  await ensureColumn("users", "messenger_reminders_enabled", "TINYINT(1) NOT NULL DEFAULT 0");
+  await ensureColumn("users", "messenger_last_inbound_at", "DATETIME NULL DEFAULT NULL");
+}
+
+async function migrateAssignmentColumns() {
+  await ensureColumn(
+    "assignments",
+    "completed_session_started_at",
+    "DATETIME NULL DEFAULT NULL",
+    "started_at",
+  );
+  await ensureColumn(
+    "assignments",
+    "completed_at",
+    "DATETIME NULL DEFAULT NULL",
+    "completed_session_started_at",
+  );
+  await ensureColumn(
+    "assignments",
+    "notified_24h_at",
+    "DATETIME NULL DEFAULT NULL",
+    "completed_at",
+  );
+  await ensureColumn("assignments", "remind_at", "DATETIME NULL DEFAULT NULL", "due_date");
+  await ensureColumn(
+    "assignments",
+    "reminder_sent_at",
+    "DATETIME NULL DEFAULT NULL",
+    "remind_at",
+  );
+}
+
 
 const initializaDatabase = async () => {
   try {
     // Create parent table first (subjects), then child table (assignments)
     await pool.execute(initusersTable);
-    await pool.execute(migrateMessengerUserFields);
+    await migrateMessengerUserFields();
     await ensureIndex(
       "users",
       "uq_users_messenger_recipient",
@@ -192,10 +217,7 @@ const initializaDatabase = async () => {
     );
     await pool.execute(initsubjectTable);
     await pool.execute(initassignmentTable);
-    await pool.execute(migrateCompletedSessionStartedAt);
-    await pool.execute(migrateAssignmentCompletedAt);
-    await pool.execute(migrateAssignmentReminderTimestamp);
-    await pool.execute(migrateAssignmentScheduledReminder);
+    await migrateAssignmentColumns();
     await pool.execute(createAssignmentRemindersTable);
     await pool.execute(migrateSingleAssignmentReminders);
     await pool.execute(clearMigratedAssignmentReminderColumns);
