@@ -28,15 +28,18 @@ messengerWebhookRouter.get("/", (req, res) => {
 });
 
 messengerWebhookRouter.post("/", raw({ type: "application/json", limit: "1mb" }), async (req, res) => {
+  console.info("[Messenger webhook] POST received.");
   const appSecret = process.env.META_APP_SECRET;
   const configuredPageId = process.env.META_MESSENGER_PAGE_ID;
   if (!appSecret || !configuredPageId || !Buffer.isBuffer(req.body)) {
+    console.error("[Messenger webhook] POST unavailable: app secret, Page ID, or raw body is missing.");
     return res.sendStatus(503);
   }
 
   const suppliedSignature = req.get("x-hub-signature-256") || "";
   const expectedSignature = `sha256=${createHmac("sha256", appSecret).update(req.body).digest("hex")}`;
   if (!constantTimeMatches(suppliedSignature, expectedSignature)) {
+    console.warn("[Messenger webhook] POST rejected: signature mismatch; check that Railway META_APP_SECRET belongs to this Meta app.");
     return res.sendStatus(401);
   }
 
@@ -44,28 +47,43 @@ messengerWebhookRouter.post("/", raw({ type: "application/json", limit: "1mb" })
   try {
     payload = JSON.parse(req.body.toString("utf8"));
   } catch {
+    console.warn("[Messenger webhook] POST rejected: invalid JSON payload.");
     return res.sendStatus(400);
   }
 
   if (payload.object !== "page" || !Array.isArray(payload.entry)) {
+    console.warn("[Messenger webhook] POST ignored: payload is not a Page event.");
     return res.sendStatus(404);
   }
 
   try {
+    let matchingEntries = 0;
+    let inboundMessages = 0;
     for (const entry of payload.entry) {
-      if (String(entry.id) !== String(configuredPageId) || !Array.isArray(entry.messaging)) continue;
+      if (String(entry.id) !== String(configuredPageId) || !Array.isArray(entry.messaging)) {
+        console.warn(`[Messenger webhook] Ignored Page entry ${String(entry.id)}; configured Page ID is ${configuredPageId}.`);
+        continue;
+      }
+      matchingEntries += 1;
       for (const event of entry.messaging) {
         const message = event.message;
         if (!message || message.is_echo || !event.sender?.id) continue;
 
-        await MessengerService.handleInboundMessage({
+        inboundMessages += 1;
+        const linked = await MessengerService.handleInboundMessage({
           pageId: String(entry.id),
           psid: String(event.sender.id),
           text: message.text,
           timestamp: event.timestamp,
         });
+        if (linked) {
+          console.info("[Messenger webhook] Link code accepted; Messenger account connected.");
+        } else if (typeof message.text === "string" && /^[\s-]*[A-F0-9\s-]{20,}[\s-]*$/i.test(message.text)) {
+          console.warn("[Messenger webhook] Link-shaped message received, but no unexpired challenge matched. Generate a fresh code and send it again.");
+        }
       }
     }
+    console.info(`[Messenger webhook] POST processed: ${matchingEntries} matching Page entries, ${inboundMessages} inbound messages.`);
     return res.sendStatus(200);
   } catch (error) {
     console.error("Could not process Messenger webhook event:", error.message);
