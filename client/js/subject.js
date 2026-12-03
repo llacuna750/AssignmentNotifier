@@ -1,5 +1,6 @@
 // Subject dialog, logo upload, and subject-list behavior.
 import { confirmDelete } from './delete-confirmation.js';
+import { clearToast, showToast } from './notifications.js';
 
 // * Opens the subject dialog and saves subjects to the authenticated API.
 function subjectDialog() {
@@ -29,6 +30,7 @@ function subjectDialog() {
     let logoPreviewUrl = '';
     let isSaving = false;
     let editingSubjectId = null;
+    let pendingToastMessage = '';
 
     function readBlobAsDataUrl(blob) {
         return new Promise((resolve, reject) => {
@@ -282,6 +284,7 @@ function subjectDialog() {
         clearLogoPreview();
         dialogStatus.textContent = '';
         feedback.textContent = '';
+        clearToast();
         editingSubjectId = subject ? subject.id : null;
 
         const isEditing = editingSubjectId !== null;
@@ -304,7 +307,7 @@ function subjectDialog() {
     }
 
     async function deleteSubject(subject, card) {
-        await confirmDelete({
+        const deleted = await confirmDelete({
             itemType: 'subject',
             itemName: subject.title,
             onDelete: async () => {
@@ -312,8 +315,6 @@ function subjectDialog() {
                 actionButtons.forEach((button) => {
                     button.disabled = true;
                 });
-                feedback.textContent = `Deleting ${subject.title}…`;
-
                 try {
                     const response = await fetch(`${apiBaseUrl}/api/v1/subjects/${subject.id}`, {
                         method: 'DELETE',
@@ -327,11 +328,7 @@ function subjectDialog() {
 
                     card.remove();
                     subjectSection.hidden = subjectList.children.length === 0;
-                    feedback.textContent = 'Subject deleted.';
                 } catch (error) {
-                    feedback.textContent = error instanceof Error
-                        ? error.message
-                        : 'Could not delete this subject. Please try again.';
                     actionButtons.forEach((button) => {
                         button.disabled = false;
                     });
@@ -339,6 +336,8 @@ function subjectDialog() {
                 }
             },
         });
+
+        if (deleted) showToast('Subject deleted successfully.', 'success');
     }
     addButton.addEventListener('click', () => {
         openSubjectDialog();
@@ -368,6 +367,10 @@ function subjectDialog() {
         saveButton.disabled = false;
         saveButton.textContent = 'Save Subject';
         saveButton.removeAttribute('aria-busy');
+        if (pendingToastMessage) {
+            showToast(pendingToastMessage, 'success');
+            pendingToastMessage = '';
+        }
     });
 
     logoInput.addEventListener('change', async () => {
@@ -440,9 +443,8 @@ function subjectDialog() {
                     addSubjectCard(subject, true);
                 }
             }
-            feedback.textContent = isEditing
-                ? 'Subject updated successfully.'
-                : 'Subject saved successfully.';
+            if (isEditing) pendingToastMessage = 'Subject updated successfully.';
+            else feedback.textContent = 'Subject saved successfully.';
             dialog.close();
         } catch (error) {
             dialogStatus.textContent = error instanceof Error

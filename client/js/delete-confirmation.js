@@ -1,3 +1,5 @@
+import { clearToast } from './notifications.js';
+
 const overlay = document.getElementById('delete-confirmation');
 const panel = document.getElementById('delete-confirmation')?.querySelector('.delete-confirmation-panel');
 const title = document.getElementById('delete-confirmation-title');
@@ -14,6 +16,7 @@ let inertBackgroundState = new Map();
 
 function finishConfirmation(result) {
     const resolve = activeResolve;
+    clearToast();
     overlay.hidden = true;
     document.removeEventListener('keydown', handleKeydown);
     for (const [element, wasInert] of inertBackgroundState) element.inert = wasInert;
@@ -104,6 +107,7 @@ export function confirmDelete({ itemType, itemName, onDelete }) {
     }
     if (activeResolve) return Promise.resolve(false);
 
+    clearToast();
     returnFocus = document.activeElement;
     title.textContent = `Delete ${itemType}?`;
     message.textContent = `Are you sure you want to delete “${itemName}”? This cannot be undone.`;

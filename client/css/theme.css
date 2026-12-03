@@ -62,6 +62,18 @@
   color: #fca5a5;
 }
 
+:root[data-theme="dark"] .notification-toast[data-tone="success"] {
+  border-color: #25634f;
+  background: #173d32;
+  color: #d1fae5;
+}
+
+:root[data-theme="dark"] .notification-toast[data-tone="error"] {
+  border-color: #71333b;
+  background: #3b2029;
+  color: #fecaca;
+}
+
 :root[data-theme="dark"] .sample-data p.assignment-countdown,
 :root[data-theme="dark"] .sample-data p.assignment-time-spent {
   color: #b3c9e4;

@@ -495,6 +495,19 @@
         </div>
     </div>
 
+    <div class="notification-region" role="region" aria-label="Notifications">
+        <div class="notification-toast" id="notification-toast" popover="manual" data-visible="false"
+            data-tone="info">
+            <span class="notification-toast-message" id="notification-toast-message"></span>
+            <button class="notification-toast-close" id="notification-toast-close" type="button"
+                popovertarget="notification-toast" popovertargetaction="hide" aria-label="Close notification">
+                &times;
+            </button>
+        </div>
+        <div class="notification-announcement" id="notification-announcement" aria-live="polite"
+            aria-atomic="true"></div>
+    </div>
+
 
     <script type="module" src="./js/sidebar.js"></script>
     <script type="module" src="./js/subject.js"></script>

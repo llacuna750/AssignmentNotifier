@@ -1,5 +1,6 @@
 import { createCalendarView, parsePhtDueDate } from './calendar.js';
 import { confirmDelete } from './delete-confirmation.js';
+import { clearToast, showToast } from './notifications.js';
 
 const apiBaseUrl = window.API_BASE_URL;
 const appTimeZone = 'Asia/Manila';
@@ -57,6 +58,7 @@ if (
     let editingAssignment = null;
     let isSaving = false;
     let feedbackTimer = 0;
+    let pendingAssignmentToastMessage = '';
     let reminderDrafts = new Map();
     let countdownInterval = 0;
     let countdownRefreshVersion = 0;
@@ -1347,6 +1349,7 @@ if (
     async function changeAssignmentStatus(assignment, nextStatus, control) {
         const id = String(assignment.id);
         if (pendingAssignmentIds.has(id)) return;
+        clearToast();
 
         const currentStatus = normalizeStatus(assignment.status);
         const validTransition =
@@ -1408,8 +1411,9 @@ if (
             updateAssignmentStatusInCards(updated);
             await effectFinished;
             updateAssignmentActionsInCards(updated);
+            showToast(`Assignment marked as ${getStatusLabel(nextStatus)}.`, 'success');
         } catch (error) {
-            showFeedback(error instanceof Error ? error.message : 'Could not update assignment status.');
+            showToast(error instanceof Error ? error.message : 'Could not update assignment status.', 'error');
         } finally {
             pendingAssignmentIds.delete(id);
         }
@@ -1419,7 +1423,7 @@ if (
         const id = String(assignment.id);
         if (pendingAssignmentIds.has(id)) return;
 
-        await confirmDelete({
+        const deleted = await confirmDelete({
             itemType: 'assignment',
             itemName: assignment.title,
             onDelete: async () => {
@@ -1441,6 +1445,8 @@ if (
                 }
             },
         });
+
+        if (deleted) showToast('Assignment deleted successfully.', 'success');
     }
 
     function addSubjectOption(subject) {
@@ -1453,6 +1459,9 @@ if (
     }
 
     async function openAssignmentDialog(assignment = null) {
+        showFeedback('');
+        clearToast();
+        pendingAssignmentToastMessage = '';
         editingAssignment = assignment;
         form.reset();
         titleInput.setCustomValidity('');
@@ -1601,12 +1610,12 @@ if (
             if (editingAssignment) {
                 const updated = await saveAssignmentChanges(editingAssignment, values);
                 updateAssignmentInState(updated);
+                pendingAssignmentToastMessage = 'Assignment updated successfully.';
             } else {
                 const created = await createAssignment(values, selectedSubject);
                 assignments = [created, ...assignments];
             }
 
-            showFeedback('');
             renderAssignments();
             dialog.close();
         } catch (error) {
@@ -1651,6 +1660,10 @@ if (
         dialogTitle.textContent = 'Create Assignment';
         submitButton.disabled = false;
         submitButton.textContent = 'Create Assignment';
+        if (pendingAssignmentToastMessage) {
+            showToast(pendingAssignmentToastMessage, 'success');
+            pendingAssignmentToastMessage = '';
+        }
     });
 
     assignmentDetailsDialog.querySelector('[data-close-assignment-details]')?.addEventListener('click', () => {
