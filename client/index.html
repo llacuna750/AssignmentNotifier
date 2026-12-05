@@ -373,6 +373,76 @@
                 <p class="subject-dialog-status messenger-feedback" id="messenger-feedback" role="status"
                     aria-live="polite"></p>
 
+                <form class="messenger-config-form" id="messenger-config-form"
+                    action="/api/v1/messenger/config" method="post" aria-labelledby="messenger-config-title">
+                    <h3 id="messenger-config-title">Your Meta connection</h3>
+                    <p class="messenger-config-help" id="messenger-config-help">
+                        Secrets are encrypted when saved. Leave a saved secret blank to keep it; saved values are never shown again.
+                    </p>
+
+                    <div class="messenger-config-field">
+                        <label for="messenger-config-page-id">Facebook Page ID <span class="messenger-required">Required</span></label>
+                        <input id="messenger-config-page-id" name="pageId" type="text" inputmode="numeric"
+                            autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+                            pattern="[0-9]{1,64}" maxlength="64" required />
+                    </div>
+                    <div class="messenger-config-field">
+                        <label for="messenger-config-page-url">Facebook Page URL <span class="messenger-required">Required</span></label>
+                        <input id="messenger-config-page-url" name="pageUrl" type="url" inputmode="url"
+                            autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false"
+                            maxlength="2048" required />
+                    </div>
+                    <div class="messenger-config-field">
+                        <label for="messenger-config-graph-version">Graph API version</label>
+                        <input id="messenger-config-graph-version" name="graphApiVersion" type="text"
+                            value="v27.0" pattern="v[0-9]+\.[0-9]+" maxlength="16" autocomplete="off"
+                            aria-describedby="messenger-config-graph-help" />
+                        <p class="messenger-config-help" id="messenger-config-graph-help">Optional. Defaults to v27.0.</p>
+                    </div>
+
+                    <fieldset class="messenger-secret-fields">
+                        <legend>Private credentials</legend>
+                        <button class="messenger-secret-toggle" id="messenger-secret-toggle" type="button"
+                            aria-pressed="false" aria-controls="messenger-config-app-secret messenger-config-verify-token messenger-config-page-token">
+                            Show entered secrets
+                        </button>
+                        <div class="messenger-config-field">
+                            <label for="messenger-config-app-secret">Meta App Secret</label>
+                            <input id="messenger-config-app-secret" name="appSecret" type="password"
+                                autocomplete="new-password" autocorrect="off" autocapitalize="none" spellcheck="false"
+                                maxlength="4096" aria-describedby="messenger-config-app-secret-state" />
+                            <span class="messenger-secret-state" id="messenger-config-app-secret-state">Not saved</span>
+                        </div>
+                        <div class="messenger-config-field">
+                            <label for="messenger-config-verify-token">Messenger Webhook Verify Token</label>
+                            <input id="messenger-config-verify-token" name="verifyToken" type="password"
+                                autocomplete="new-password" autocorrect="off" autocapitalize="none" spellcheck="false"
+                                maxlength="4096" aria-describedby="messenger-config-verify-token-state" />
+                            <span class="messenger-secret-state" id="messenger-config-verify-token-state">Not saved</span>
+                        </div>
+                        <div class="messenger-config-field">
+                            <label for="messenger-config-page-token">Facebook Page Access Token</label>
+                            <input id="messenger-config-page-token" name="pageAccessToken" type="password"
+                                autocomplete="new-password" autocorrect="off" autocapitalize="none" spellcheck="false"
+                                maxlength="4096" aria-describedby="messenger-config-page-token-state" />
+                            <span class="messenger-secret-state" id="messenger-config-page-token-state">Not saved</span>
+                        </div>
+                    </fieldset>
+
+                    <div class="messenger-webhook-info">
+                        <span>Meta Webhooks callback URL</span>
+                        <code id="messenger-webhook-callback">Available after deployment</code>
+                        <p>Use this URL and your Verify Token in your Meta App’s Webhooks settings. Enable the <strong>messages</strong> field for the app, then subscribe your Page to <strong>messages</strong>.</p>
+                    </div>
+
+                    <div class="subject-dialog-actions messenger-config-actions">
+                        <button class="subject-save" id="messenger-config-save" type="submit">Save settings</button>
+                        <button class="subject-cancel" id="messenger-test-connection" type="button" disabled>
+                            Test connection
+                        </button>
+                    </div>
+                </form>
+
                 <dl class="assignment-details-list messenger-status-list">
                     <div class="assignment-details-item">
                         <dt>Connection</dt>
@@ -388,10 +458,15 @@
                     </div>
                 </dl>
 
-                <p class="messenger-window-help">
-                    Reminders are sent only when the Page received a message from you within the last 24 hours.
-                    Sending a Messenger link code starts that window.
-                </p>
+                <section class="messenger-instructions" aria-labelledby="messenger-instructions-title">
+                    <h3 id="messenger-instructions-title">Connect and keep reminders active</h3>
+                    <ol>
+                        <li>Enter your Page details and credentials, then click <strong>Save settings</strong>.</li>
+                          <li>Click <strong>Test connection</strong>. In Meta Webhooks, use the callback URL and Verify Token above, enable the app’s <strong>messages</strong> field, and subscribe the Page to <strong>messages</strong>.</li>
+                        <li>Click <strong>Generate link code</strong>, open your Page in Messenger, and send the code to the Page.</li>
+                        <li>Click <strong>Check connection</strong> to confirm <strong>Connected</strong>, then enable assignment reminders. Messenger only allows reminders within 24 hours of your last message to the Page, so message it again to reopen the window.</li>
+                    </ol>
+                </section>
 
                 <div class="subject-field messenger-code-field">
                     <p class="subject-field-label">One-time link code</p>

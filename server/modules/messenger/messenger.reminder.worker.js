@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import * as MessengerRepository from "./messenger.repository.js";
 import {
   formatPhtSqlDateTime,
@@ -20,13 +21,6 @@ const dueTimeFormatter = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h12",
 });
 const loggedDueReminderTimes = new Map();
-
-function isMessengerSendingConfigured() {
-  return Boolean(
-    process.env.META_MESSENGER_PAGE_ID &&
-    process.env.META_MESSENGER_PAGE_ACCESS_TOKEN,
-  );
-}
 
 function formatDueDate(value) {
   const dueInstant = parsePhtSqlDateTime(value);
@@ -61,10 +55,11 @@ function createReminderText(assignment, now = new Date()) {
 }
 
 async function sendReminder(assignment, database) {
-  const pageId = process.env.META_MESSENGER_PAGE_ID;
-  const pageAccessToken = process.env.META_MESSENGER_PAGE_ACCESS_TOKEN;
-  const apiVersion = process.env.META_GRAPH_API_VERSION || "v27.0";
-  if (String(assignment.messenger_page_id) !== String(pageId)) return false;
+  const pageId = assignment.messenger_page_id;
+  const pageAccessToken = assignment.messenger_page_access_token;
+  const appSecret = assignment.messenger_app_secret;
+  const apiVersion = assignment.graph_api_version || "v27.0";
+  if (!pageId || !pageAccessToken || !appSecret || !assignment.messenger_psid) return false;
   if (!isMessengerWindowOpen(assignment.messenger_last_inbound_at)) return false;
 
   const dueInstant = parsePhtSqlDateTime(assignment.due_date);
@@ -73,26 +68,32 @@ async function sendReminder(assignment, database) {
   const endpoint = new URL(
     `https://graph.facebook.com/${encodeURIComponent(apiVersion)}/${encodeURIComponent(pageId)}/messages`,
   );
+  endpoint.searchParams.set("appsecret_proof", createHmac("sha256", appSecret).update(pageAccessToken).digest("hex"));
   endpoint.searchParams.set("access_token", pageAccessToken);
   console.info(
     `[Messenger reminders] Dispatch started: assignment ${assignment.assignment_id}, slot ${assignment.slot_number}, reminder ${assignment.reminder_id} (due ${assignment.remind_at} PHT).`,
   );
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      recipient: { id: assignment.messenger_psid },
-      messaging_type: "UPDATE",
-      message: { text: createReminderText(assignment) },
-    }),
-    signal: AbortSignal.timeout(10_000),
-  });
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        recipient: { id: assignment.messenger_psid },
+        messaging_type: "UPDATE",
+        message: { text: createReminderText(assignment) },
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    console.error(`Messenger reminder ${assignment.reminder_id} could not reach Meta.`);
+    return false;
+  }
   const result = await response.json().catch(() => null);
   if (!response.ok) {
     console.error(
-      `Messenger reminder ${assignment.reminder_id} for assignment ${assignment.assignment_id} failed (HTTP ${response.status}):`,
-      result?.error?.message || "Meta returned an error without a message.",
+      `Messenger reminder ${assignment.reminder_id} for assignment ${assignment.assignment_id} failed (HTTP ${response.status}, Meta error ${result?.error?.code || "unknown"}).`,
     );
     return false;
   }
@@ -125,7 +126,6 @@ async function dispatchReminder(reminder) {
     const currentAssignment = await MessengerRepository.findReminderCandidateById({
       reminderId: reminder.reminder_id,
       assignmentId: reminder.assignment_id,
-      pageId: process.env.META_MESSENGER_PAGE_ID,
       nowPht: formatPhtSqlDateTime(currentNow),
       windowSincePht: formatPhtSqlDateTime(new Date(currentNow.getTime() - oneDayMilliseconds)),
     }, lock.connection);
@@ -144,7 +144,7 @@ async function dispatchReminder(reminder) {
   } catch (error) {
     console.error(
       `Messenger reminder worker failed for reminder ${reminder.reminder_id} (assignment ${reminder.assignment_id}):`,
-      error.message,
+      error?.code || "unexpected",
     );
   } finally {
     await MessengerRepository.releaseReminderLock(lock);
@@ -152,8 +152,6 @@ async function dispatchReminder(reminder) {
 }
 
 async function runReminderCheck() {
-  if (!isMessengerSendingConfigured()) return;
-
   try {
     const now = new Date();
     const nowPht = formatPhtSqlDateTime(now);
@@ -176,20 +174,15 @@ async function runReminderCheck() {
     const results = await Promise.allSettled(candidates.map(dispatchReminder));
     for (const result of results) {
       if (result.status === "rejected") {
-        console.error("Messenger reminder dispatch failed:", result.reason?.message || result.reason);
+        console.error("Messenger reminder dispatch failed:", result.reason?.code || "unexpected");
       }
     }
   } catch (error) {
-    console.error("Messenger reminder check failed:", error.message);
+    console.error("Messenger reminder check failed:", error?.code || "unexpected");
   }
 }
 
 function startMessengerReminderWorker() {
-  if (!isMessengerSendingConfigured()) {
-    console.info("Messenger reminder worker is idle until Page ID and Page access token are configured.");
-    return;
-  }
-
   void runReminderCheck();
   const interval = setInterval(() => void runReminderCheck(), reminderIntervalMilliseconds);
   interval.unref?.();

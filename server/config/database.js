@@ -52,6 +52,29 @@ const createMessengerLinkChallengesTable = `
   ) ENGINE=InnoDB;
 `;
 
+const createMessengerUserConfigsTable = `
+  CREATE TABLE IF NOT EXISTS messenger_user_configs (
+    user_id INT UNSIGNED NOT NULL,
+    page_id VARCHAR(64) NOT NULL,
+    page_url VARCHAR(2048) NOT NULL,
+    graph_api_version VARCHAR(16) NOT NULL DEFAULT 'v27.0',
+    app_secret_ciphertext TEXT NOT NULL,
+    verify_token_ciphertext TEXT NOT NULL,
+    verify_token_hash CHAR(64) NOT NULL,
+    page_access_token_ciphertext TEXT NOT NULL,
+    last_tested_at DATETIME NULL DEFAULT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id),
+    KEY idx_messenger_user_configs_page (page_id),
+    KEY idx_messenger_user_configs_verify_hash (verify_token_hash),
+    CONSTRAINT fk_messenger_user_config_user
+      FOREIGN KEY (user_id) REFERENCES users(id)
+      ON DELETE CASCADE
+      ON UPDATE CASCADE
+  ) ENGINE=InnoDB;
+`;
+
 // 2.2 Query to create your initial subjects tables if they don't exist
 const initsubjectTable = `
 CREATE TABLE IF NOT EXISTS subjects ( 
@@ -227,6 +250,7 @@ const initializaDatabase = async () => {
       "CREATE INDEX idx_assignments_24h_reminder ON assignments (status, due_date, notified_24h_at)",
     );
     await pool.execute(createMessengerLinkChallengesTable);
+    await pool.execute(createMessengerUserConfigsTable);
 
     console.log("✅ Initial database tables checked/created successfully.");
   } catch (error) {

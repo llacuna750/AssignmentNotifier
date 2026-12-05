@@ -1,5 +1,7 @@
 const errorMiddleware = (err, req, res, next) => {
-  console.error(err);
+  // Error objects from external APIs or database drivers can carry request data.
+  // Log only stable diagnostic codes so submitted credentials never reach logs.
+  console.error("Request failed:", err?.code || err?.name || "unexpected");
 
   const mysqlErrors = {
     ER_DUP_ENTRY: {

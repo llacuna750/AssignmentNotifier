@@ -13,13 +13,32 @@ const remindersCheckbox = document.getElementById('messenger-reminders-enabled')
 const generateCodeButton = document.getElementById('messenger-generate-code');
 const refreshStatusButton = document.getElementById('messenger-refresh-status');
 const unlinkButton = document.getElementById('messenger-unlink');
+const configForm = document.getElementById('messenger-config-form');
+const configPageId = document.getElementById('messenger-config-page-id');
+const configPageUrl = document.getElementById('messenger-config-page-url');
+const configGraphVersion = document.getElementById('messenger-config-graph-version');
+const appSecretInput = document.getElementById('messenger-config-app-secret');
+const verifyTokenInput = document.getElementById('messenger-config-verify-token');
+const pageTokenInput = document.getElementById('messenger-config-page-token');
+const appSecretState = document.getElementById('messenger-config-app-secret-state');
+const verifyTokenState = document.getElementById('messenger-config-verify-token-state');
+const pageTokenState = document.getElementById('messenger-config-page-token-state');
+const saveConfigButton = document.getElementById('messenger-config-save');
+const testConnectionButton = document.getElementById('messenger-test-connection');
+const secretToggleButton = document.getElementById('messenger-secret-toggle');
+const webhookCallback = document.getElementById('messenger-webhook-callback');
 
 if (
     openDialogButton && dialog && feedback && connectionState && windowState && lastInbound &&
     linkCode && linkCodeHelp && linkCodeExpiry && messengerPageLink && remindersCheckbox &&
-    generateCodeButton && refreshStatusButton && unlinkButton
+    generateCodeButton && refreshStatusButton && unlinkButton && configForm && configPageId &&
+    configPageUrl && configGraphVersion && appSecretInput && verifyTokenInput && pageTokenInput &&
+    appSecretState && verifyTokenState && pageTokenState && saveConfigButton &&
+    testConnectionButton && secretToggleButton && webhookCallback
 ) {
     let isMessengerConnected = false;
+    let isMessengerConfigured = false;
+    let configHasEdits = false;
 
     async function requestJson(path, options = {}) {
         const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -61,9 +80,17 @@ if (
         }
     }
 
+    function setSecretState(input, stateElement, isSaved) {
+        stateElement.textContent = isSaved ? 'Saved · hidden' : 'Not saved · required';
+        input.required = !isSaved;
+    }
+
     function setStatus(status) {
+        isMessengerConfigured = status.configured;
         isMessengerConnected = status.connected;
-        connectionState.textContent = status.connected ? 'Connected' : 'Not connected';
+        connectionState.textContent = status.connected
+            ? 'Connected'
+            : status.configured ? 'Not connected' : 'Set up your Meta connection';
         windowState.textContent = !status.connected
             ? 'Connect Messenger to check the window'
             : status.standardWindowOpen
@@ -77,12 +104,36 @@ if (
         remindersCheckbox.disabled = !status.connected;
         unlinkButton.hidden = !status.connected;
         generateCodeButton.textContent = status.connected ? 'Generate a new link code' : 'Generate link code';
+        generateCodeButton.disabled = !status.configured || configHasEdits;
+        testConnectionButton.disabled = !status.configured || configHasEdits;
+        webhookCallback.textContent = status.webhookCallbackUrl || 'Set the public APP_URL to an HTTPS address';
 
+        setSecretState(appSecretInput, appSecretState, status.credentials.appSecretSaved);
+        setSecretState(verifyTokenInput, verifyTokenState, status.credentials.verifyTokenSaved);
+        setSecretState(pageTokenInput, pageTokenState, status.credentials.pageAccessTokenSaved);
+
+        if (!configHasEdits) {
+            configPageId.value = status.pageId || '';
+            configPageUrl.value = status.pageUrl || '';
+            configGraphVersion.value = status.graphApiVersion || 'v27.0';
+        }
         setMessengerPageUrl(status.pageUrl);
+
         if (status.connected) {
             linkCodeHelp.textContent = 'Your Messenger account is connected. Generate a new code only if you want to link a different account.';
         } else {
             linkCodeHelp.textContent = 'Generate a code, then send it as a message to your Facebook Page.';
+        }
+    }
+
+    function clearSecretInputs() {
+        appSecretInput.value = '';
+        verifyTokenInput.value = '';
+        pageTokenInput.value = '';
+        if (secretToggleButton.getAttribute('aria-pressed') === 'true') {
+            for (const input of [appSecretInput, verifyTokenInput, pageTokenInput]) input.type = 'password';
+            secretToggleButton.setAttribute('aria-pressed', 'false');
+            secretToggleButton.textContent = 'Show entered secrets';
         }
     }
 
@@ -92,14 +143,10 @@ if (
         try {
             const result = await requestJson('/status');
             setStatus(result.data);
-            if (result.data.connected) {
-                clearLinkCode();
-                setMessengerPageUrl(result.data.pageUrl);
-            }
-            if (!result.data.configured) {
-                showFeedback('Messenger setup is incomplete. Configure the Meta Page and webhook values on the server.', true);
-            } else if (message) showFeedback(message);
-            else showFeedback('Messenger status updated.');
+            if (result.data.connected) clearLinkCode();
+            if (message) showFeedback(message);
+            else if (!result.data.configured) showFeedback('Enter and save your Meta connection values to continue.');
+            else showFeedback('Messenger settings loaded.');
         } catch (error) {
             showFeedback(error instanceof Error ? error.message : 'Could not load Messenger status.', true);
         } finally {
@@ -112,13 +159,84 @@ if (
         const navigation = openDialogButton.closest('nav');
         if (navigation?.matches(':popover-open')) navigation.hidePopover();
         if (!dialog.open) dialog.showModal();
-        showFeedback('Loading Messenger status…');
+        showFeedback('Loading Messenger settings…');
         void refreshStatus();
     });
 
     dialog.querySelector('[data-close-messenger-dialog]')?.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (event) => {
         if (event.target === dialog) dialog.close();
+    });
+
+    for (const input of [configPageId, configPageUrl, configGraphVersion, appSecretInput, verifyTokenInput, pageTokenInput]) {
+        input.addEventListener('input', () => {
+            configHasEdits = true;
+            testConnectionButton.disabled = !isMessengerConfigured || configHasEdits;
+            generateCodeButton.disabled = !isMessengerConfigured || configHasEdits;
+        });
+    }
+
+    secretToggleButton.addEventListener('click', () => {
+        const shouldShow = secretToggleButton.getAttribute('aria-pressed') !== 'true';
+        for (const input of [appSecretInput, verifyTokenInput, pageTokenInput]) {
+            input.type = shouldShow ? 'text' : 'password';
+        }
+        secretToggleButton.setAttribute('aria-pressed', String(shouldShow));
+        secretToggleButton.textContent = shouldShow ? 'Hide entered secrets' : 'Show entered secrets';
+    });
+
+    configForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        saveConfigButton.disabled = true;
+        saveConfigButton.setAttribute('aria-busy', 'true');
+        showFeedback('Saving your Messenger settings…');
+        try {
+            const payload = Object.fromEntries(new FormData(configForm).entries());
+            const result = await requestJson('/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            clearSecretInputs();
+            configHasEdits = false;
+            setStatus(result.data);
+            showFeedback('Settings saved. Secret values are encrypted and will stay hidden.');
+        } catch (error) {
+            showFeedback(error instanceof Error ? error.message : 'Could not save Messenger settings.', true);
+        } finally {
+            saveConfigButton.disabled = false;
+            saveConfigButton.removeAttribute('aria-busy');
+        }
+    });
+
+    testConnectionButton.addEventListener('click', async () => {
+        testConnectionButton.disabled = true;
+        testConnectionButton.setAttribute('aria-busy', 'true');
+        showFeedback('Testing your Meta connection…');
+        try {
+            const result = await requestJson('/test-connection', { method: 'POST' });
+            const test = result.data;
+            if (test.pageMessagesSubscribed === true) {
+                const readyMessage = test.readyToLink
+                    ? ' Your saved Verify Token and local webhook settings are ready.'
+                    : ' Check the webhook URL and saved Verify Token below.';
+                showFeedback(`Page access verified${test.pageName ? ` for ${test.pageName}` : ''}. The Page is subscribed to messages.${readyMessage} Confirm the callback URL and Verify Token in Meta Webhooks.`);
+            } else if (test.pageMessagesSubscribed === false) {
+                showFeedback('Page access verified, but the Page is not subscribed to the messages webhook field.', true);
+            } else {
+                showFeedback('Page access verified. The Page messages subscription could not be checked with this token.', true);
+            }
+            if (!test.webhookCallbackUrl) {
+                showFeedback('Set APP_URL to your public HTTPS address before configuring the Meta webhook callback.', true);
+            } else {
+                webhookCallback.textContent = test.webhookCallbackUrl;
+            }
+        } catch (error) {
+            showFeedback(error instanceof Error ? error.message : 'Meta connection test failed.', true);
+        } finally {
+            testConnectionButton.disabled = !isMessengerConfigured || configHasEdits;
+            testConnectionButton.removeAttribute('aria-busy');
+        }
     });
 
     generateCodeButton.addEventListener('click', async () => {
@@ -134,19 +252,18 @@ if (
             linkCodeExpiry.textContent = `Expires ${challenge.expiresAt} PHT`;
             linkCodeExpiry.hidden = false;
             linkCodeHelp.textContent = 'Send this code by itself as a Messenger message to your Facebook Page.';
-
             setMessengerPageUrl(challenge.pageUrl);
-            showFeedback('Code created. Send it to your Page, then check the connection.');
+            showFeedback('Code created. Send it to your Page, then check the Messenger connection.');
         } catch (error) {
             showFeedback(error instanceof Error ? error.message : 'Could not create a link code.', true);
         } finally {
-            generateCodeButton.disabled = false;
+            generateCodeButton.disabled = !isMessengerConfigured || configHasEdits;
             generateCodeButton.removeAttribute('aria-busy');
         }
     });
 
     refreshStatusButton.addEventListener('click', () => {
-        void refreshStatus('Messenger status updated.');
+        void refreshStatus('Messenger link status updated.');
     });
 
     remindersCheckbox.addEventListener('change', async () => {
@@ -177,7 +294,7 @@ if (
             const result = await requestJson('/link', { method: 'DELETE' });
             setStatus(result.data);
             clearLinkCode();
-            showFeedback('Messenger disconnected and reminders disabled.');
+            showFeedback('Messenger disconnected and reminders disabled. Your Meta settings remain saved.');
         } catch (error) {
             showFeedback(error instanceof Error ? error.message : 'Could not disconnect Messenger.', true);
         } finally {

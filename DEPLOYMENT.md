@@ -22,13 +22,16 @@ Use a managed MySQL database. The app creates and migrates tables during startup
 | `DB_NAME` | MySQL database name |
 | `JWT_SECRET` | A long, randomly generated secret; do not reuse a development value |
 | `JWT_EXPIRES_IN` | Optional; defaults to `1d` |
+| `ENCRYPTION_KEY` | Recommended stable random key used to encrypt each user's Messenger secrets; if omitted, the app derives it from `JWT_SECRET` |
 | `ARCJET_KEY` | Arcjet key used by the request protection middleware |
 
 Let the host supply `PORT`. Do not commit `.env` or enter secrets into source files. `APP_URL` is also used to allow the deployed browser origin through CORS; local ports 3000 and 5500 remain enabled for development.
 
 ## Messenger reminders
 
-To enable Messenger linking and reminders, also set `META_APP_SECRET`, `META_MESSENGER_VERIFY_TOKEN`, `META_MESSENGER_PAGE_ID`, and `META_MESSENGER_PAGE_ACCESS_TOKEN`. `META_GRAPH_API_VERSION` and `META_MESSENGER_PAGE_URL` are optional. Configure the Meta webhook callback as `https://your-app.example.com/webhooks/messenger/` and use the same verify token. The reminder worker needs the app to stay running, and Messenger's active messaging window still applies.
+Users enter their own Meta App Secret, webhook verify token, Page ID, Page access token, Page URL, and Graph API version in **Assignment reminders**. The app encrypts each user's secrets in MySQL and does not use global Messenger credentials from `.env`. Set `ENCRYPTION_KEY` before users save credentials and keep it unchanged across restarts and deployments; if it is omitted, the app derives the encryption key from `JWT_SECRET`, which must also remain stable.
+
+Each user's Meta App should use `https://your-app.example.com/webhooks/messenger/` as its callback URL and the verify token saved for that app. Enable the `messages` field for the app and subscribe the Page to `messages`; Meta delivers only fields subscribed at both levels. The in-app test validates the Page token and checks the Page's messages subscription. Meta's dashboard still needs to verify the app callback and token. The reminder worker needs the app to stay running, and Messenger's active messaging window still applies.
 
 ## Uploaded subject logos
 
@@ -36,4 +39,4 @@ Subject logos are written under `server/uploads/subjects`. If the host uses an e
 
 ## First deploy check
 
-After deployment, open `https://your-app.example.com/login.html`, create an account, and verify that assignment and subject changes persist after restarting the app. If enabling Messenger, link a test account and check the server logs for reminder-worker startup and due-slot dispatch messages.
+After deployment, open `https://your-app.example.com/login.html`, create an account, and verify that assignment and subject changes persist after restarting the app. If enabling Messenger, enter per-user credentials in the modal, run **Test connection**, link a test account, and check that due reminders are delivered only to that account.

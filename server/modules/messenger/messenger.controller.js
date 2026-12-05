@@ -9,6 +9,28 @@ async function getStatus(req, res, next) {
   }
 }
 
+async function saveConfig(req, res, next) {
+  try {
+    const data = await MessengerService.saveConfig(req.user.id, req.body);
+    return res.status(200).json({
+      success: true,
+      message: "Messenger settings saved. Secret values are hidden after saving.",
+      data,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function testConnection(req, res, next) {
+  try {
+    const data = await MessengerService.testConnection(req.user.id);
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function createLinkChallenge(req, res, next) {
   try {
     const data = await MessengerService.createLinkChallenge(req.user.id);
@@ -49,6 +71,8 @@ async function unlinkAccount(req, res, next) {
 
 export {
   getStatus,
+  saveConfig,
+  testConnection,
   createLinkChallenge,
   updateReminderPreference,
   unlinkAccount,
