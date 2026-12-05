@@ -159,10 +159,38 @@ async function requestGraph(config, path, fields = null) {
   }
 }
 
-function describeGraphFailure(body, operation) {
+function redactGraphErrorDetail(value, config) {
+  if (typeof value !== "string") return "";
+
+  let detail = value.replace(/\s+/g, " ").trim().slice(0, 500);
+  const secrets = [
+    config?.pageAccessToken,
+    config?.appSecret,
+    config?.verifyToken,
+    config?.pageAccessToken && config?.appSecret
+      ? createAppSecretProof(config.pageAccessToken, config.appSecret)
+      : "",
+  ].filter((secret) => typeof secret === "string" && secret.length > 0);
+
+  for (const secret of secrets) {
+    detail = detail.split(secret).join("[redacted]");
+    detail = detail.split(encodeURIComponent(secret)).join("[redacted]");
+  }
+
+  return detail.replace(
+    /(access_token|appsecret_proof|verify_token|app_secret)(["']?\s*[:=]\s*["']?)[^"',&\s}]+/gi,
+    "$1$2[redacted]",
+  );
+}
+
+function describeGraphFailure(body, operation, config) {
   const graphError = body?.error;
   const code = Number(graphError?.code);
   const subcode = Number(graphError?.error_subcode);
+  const detail = redactGraphErrorDetail(
+    graphError?.error_user_msg || graphError?.message,
+    config,
+  );
   let message;
 
   if (!graphError) {
@@ -179,9 +207,13 @@ function describeGraphFailure(body, operation) {
     message = "Meta denied permission to " + operation + ". Confirm the token is a Page access token from a person with access to this Page, and grant the required Page permissions.";
   } else if (code === 1 || code === 2 || code === 4 || code === 17 || code === 341 || code === 80001 || code === 80006) {
     message = "Meta temporarily could not " + operation + ". Wait briefly, then retry.";
+  } else if (code === 100) {
+    message = "Meta rejected the Page access request as invalid. Check that the saved Page ID and Page access token belong to the same Page.";
   } else {
     message = "Meta could not " + operation + ". Check the saved Page ID, Page access token, and Meta App Secret.";
   }
+
+  if (detail) message += " Meta details: " + detail;
 
   if (Number.isSafeInteger(code) && code > 0) {
     message += " Meta error " + code;
@@ -222,7 +254,7 @@ async function testConnection(userId) {
   const pageResult = await requestGraph(config, "me", "id,name");
   if (!pageResult.ok) {
     throw createHttpError(
-      describeGraphFailure(pageResult.body, "verify Page access"),
+      describeGraphFailure(pageResult.body, "verify Page access", config),
       400,
       graphDiagnosticCode(pageResult.body),
     );
@@ -250,6 +282,7 @@ async function testConnection(userId) {
     : describeGraphFailure(
       subscriptionResult.body,
       "read the Page's subscribed webhook fields",
+      config,
     );
   const webhookCallbackUrl = getPublicWebhookCallbackUrl();
   const webhookVerifyTokenReady = await MessengerRepository.hasWebhookVerifyTokenForUser(
