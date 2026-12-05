@@ -17,7 +17,8 @@
         <form data-auth-form="signup" novalidate>
             <div class="field">
                 <label for="signup-name">Full Name</label>
-                <input id="signup-name" name="name" type="text" autocomplete="name" enterkeyhint="next" required />
+                <input id="signup-name" name="name" type="text" autocomplete="name" enterkeyhint="next" required
+                    pattern="(?=.*\p{L})[\p{L}\p{M} .’'-]+" />
                 <span class="error-text" aria-live="polite"></span>
             </div>
 

@@ -19,6 +19,9 @@ document.querySelectorAll(".toggle-password").forEach((button) => {
 });
 
 // 2. Validate a single input using native Constraint Validation API
+const fullNameError =
+  "Full name may contain letters, spaces, hyphens, apostrophes, and periods, but cannot include numbers.";
+
 function checkField(input) {
   const errorBox = input.closest(".field").querySelector(".error-text");
   if (input.validity.valid) {
@@ -28,6 +31,8 @@ function checkField(input) {
     errorBox.textContent = "This field is required.";
   } else if (input.validity.typeMismatch) {
     errorBox.textContent = "Please enter a valid email address.";
+  } else if (input.validity.patternMismatch && input.name === "name") {
+    errorBox.textContent = fullNameError;
   } else if (input.validity.tooShort) {
     errorBox.textContent = `Password must be at least ${input.minLength} characters.`;
   }
@@ -69,8 +74,8 @@ if (form) {
     const mode = form.dataset.authForm;
 
     if (mode === "signup") {
-      await signUp(data);
-      form.reset();
+      const accountCreated = await signUp(data);
+      if (accountCreated) form.reset();
     } else {
       await signIn(data);
     }
@@ -105,11 +110,12 @@ async function signUp(data) {
     setTimeout(() => {
       window.location.href = "login.html";
     }, 1000);
+    return true;
   } catch (error) {
     statusBanner.style.color = "var(--error)";
     statusBanner.textContent =
       error.message || "Network error. Please try again.";
-    form.reset();
+    return false;
   } finally {
     submitBtn.disabled = false;
   }

@@ -11,17 +11,22 @@ import jwt from "jsonwebtoken";
 
 import UserRepository from "../users/user.repository.js";
 import createError from "../helper/errorNamer.js";
-import { isPureTextString, isNumberExist } from "../helper/textChecker.js";
+import { isPureTextString } from "../helper/textChecker.js";
+
+const fullNamePattern = /^(?=.*\p{L})[\p{L}\p{M} .’'-]+$/u;
+const fullNameError =
+  "Full name may contain letters, spaces, hyphens, apostrophes, and periods, but cannot include numbers.";
 
 async function signUp(userData) {
   const { name, email, password } = userData ?? {};
+  const normalizedName = typeof name === "string" ? name.trim() : "";
 
   if (typeof email !== "string") {
     throw createError("A valid email is required. ⚠️", 400);
   }
 
-  if (isNumberExist(name)) {
-    throw createError("Your name must be string not include number.", 400);
+  if (!normalizedName || !fullNamePattern.test(name)) {
+    throw createError(fullNameError, 400);
   }
 
   if (typeof password !== "string" || password.length < 8) {
@@ -41,7 +46,7 @@ async function signUp(userData) {
   const password_hash = await bcrypt.hash(password, salt);
 
   const userId = await UserRepository.create({
-    name: name.trim(),
+    name: normalizedName,
     email: normalizedEmail,
     password_hash,
   });
@@ -55,7 +60,7 @@ async function signUp(userData) {
     token,
     user: {
       id: userId,
-      name: name.trim(),
+      name: normalizedName,
       email: normalizedEmail,
     },
   };
