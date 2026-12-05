@@ -236,28 +236,29 @@ async function migrateMessengerUserFields() {
 async function migrateUserRoles() {
   await ensureColumn("users", "role", "ENUM('admin', 'staff') NOT NULL DEFAULT 'staff'", "password_hash");
   const [columns] = await pool.execute(
-    `SELECT column_type
-       FROM information_schema.columns
-      WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'role'
-      LIMIT 1`,
+    "SELECT column_type, is_nullable, column_default" +
+      " FROM information_schema.columns" +
+      " WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'role'" +
+      " LIMIT 1",
   );
-  const roleType = String(columns[0]?.column_type || "").toLowerCase();
+  const roleColumn = columns[0];
+  const roleType = String(roleColumn?.column_type || "").replace(/\s+/g, "");
+  const roleColumnIsCurrent =
+    roleType === "enum('admin','staff')" &&
+    roleColumn?.is_nullable === "NO" &&
+    String(roleColumn?.column_default || "").toLowerCase() === "staff";
+  if (roleColumnIsCurrent) return;
 
-  if (roleType.includes("'user'")) {
-    // Add the new role before converting legacy `user` values, then remove the old
-    // enum value once every existing account has been mapped to Staff.
-    await pool.query(
-      "ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'user', 'staff') NOT NULL DEFAULT 'staff'",
-    );
-    await pool.execute("UPDATE users SET role = 'staff' WHERE role = 'user'");
-    await pool.query(
-      "ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'staff') NOT NULL DEFAULT 'staff'",
-    );
-  } else if (!roleType.includes("'staff'")) {
-    await pool.query(
-      "ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'staff') NOT NULL DEFAULT 'staff'",
-    );
-  }
+  // Widen first so legacy enum values can be normalized without MySQL rejecting
+  // the intermediate role update. Existing Admin accounts stay Admin; other
+  // legacy role values become Staff before the current enum is enforced.
+  await pool.query("ALTER TABLE users MODIFY COLUMN role VARCHAR(255) NULL DEFAULT NULL");
+  await pool.execute(
+    "UPDATE users SET role = CASE WHEN LOWER(TRIM(COALESCE(role, ''))) = 'admin' THEN 'admin' ELSE 'staff' END",
+  );
+  await pool.query(
+    "ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'staff') NOT NULL DEFAULT 'staff'",
+  );
 }
 
 async function migrateLoginLockoutScope() {
