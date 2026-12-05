@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import * as SubjectServices from "./subject.service.js";
 import createError from "../helper/errorNamer.js";
+import { recordAuditEvent } from "../audit/audit.service.js";
 
 const controllerDir = path.dirname(fileURLToPath(import.meta.url));
 const subjectUploadsDir = path.resolve(controllerDir, "../../uploads/subjects");
@@ -97,6 +98,14 @@ async function createSubjects(req, res, next) {
       logoPath: storedLogo?.logoPath ?? null,
     });
     const subject = Array.isArray(result) ? result[0] : result;
+    await recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "subject.created",
+      targetType: "subject",
+      targetId: subject?.id,
+      details: { hasLogo: Boolean(storedLogo) },
+      ipAddress: req.ip,
+    });
 
     return res.status(201).json({
       success: true,
@@ -124,6 +133,18 @@ async function updateSubject(req, res, next) {
     if (result.previousLogoPath) {
       await removeStoredLogo(result.previousLogoPath);
     }
+    await recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "subject.updated",
+      targetType: "subject",
+      targetId: id,
+      details: {
+        fields: Object.keys(req.body || {}).filter((field) =>
+          ["title", "instructor", "logo_data_url"].includes(field),
+        ),
+      },
+      ipAddress: req.ip,
+    });
 
     return res.status(200).json({
       success: true,
@@ -141,6 +162,14 @@ async function deleteSubject(req, res, next) {
     const id = parseSubjectId(req.params.id);
     const subject = await SubjectServices.deleteSubject(id, req.user.id);
     await removeStoredLogo(subject.logo_path);
+    await recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "subject.deleted",
+      targetType: "subject",
+      targetId: id,
+      details: {},
+      ipAddress: req.ip,
+    });
 
     return res.status(200).json({
       success: true,

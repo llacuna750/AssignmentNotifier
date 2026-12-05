@@ -20,7 +20,7 @@ const initusersTable = `
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('admin', 'user') NOT NULL DEFAULT 'user',
+    role ENUM('admin', 'staff') NOT NULL DEFAULT 'staff',
     messenger_psid VARCHAR(191) NULL,
     messenger_page_id VARCHAR(64) NULL,
     messenger_linked_at DATETIME NULL DEFAULT NULL,
@@ -71,6 +71,40 @@ const createMessengerUserConfigsTable = `
     CONSTRAINT fk_messenger_user_config_user
       FOREIGN KEY (user_id) REFERENCES users(id)
       ON DELETE CASCADE
+      ON UPDATE CASCADE
+  ) ENGINE=InnoDB;
+`;
+
+const createLoginLockoutsTable = `
+  CREATE TABLE IF NOT EXISTS login_lockouts (
+    lock_scope ENUM('account', 'ip') NOT NULL,
+    subject_hash CHAR(64) NOT NULL,
+    failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    window_started_at DATETIME NOT NULL,
+    locked_until DATETIME NULL DEFAULT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (lock_scope, subject_hash),
+    KEY idx_login_lockouts_locked_until (locked_until),
+    KEY idx_login_lockouts_updated_at (updated_at)
+  ) ENGINE=InnoDB;
+`;
+
+const createAuditLogsTable = `
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    actor_user_id INT UNSIGNED NULL,
+    action VARCHAR(80) NOT NULL,
+    target_type VARCHAR(80) NOT NULL,
+    target_id VARCHAR(80) NULL,
+    details_json JSON NOT NULL,
+    ip_address VARCHAR(45) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_audit_logs_created_at (created_at),
+    KEY idx_audit_logs_actor_created (actor_user_id, created_at),
+    CONSTRAINT fk_audit_log_actor
+      FOREIGN KEY (actor_user_id) REFERENCES users(id)
+      ON DELETE SET NULL
       ON UPDATE CASCADE
   ) ENGINE=InnoDB;
 `;
@@ -199,6 +233,84 @@ async function migrateMessengerUserFields() {
   await ensureColumn("users", "messenger_last_inbound_at", "DATETIME NULL DEFAULT NULL");
 }
 
+async function migrateUserRoles() {
+  await ensureColumn("users", "role", "ENUM('admin', 'staff') NOT NULL DEFAULT 'staff'", "password_hash");
+  const [columns] = await pool.execute(
+    `SELECT column_type
+       FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'role'
+      LIMIT 1`,
+  );
+  const roleType = String(columns[0]?.column_type || "").toLowerCase();
+
+  if (roleType.includes("'user'")) {
+    // Add the new role before converting legacy `user` values, then remove the old
+    // enum value once every existing account has been mapped to Staff.
+    await pool.query(
+      "ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'user', 'staff') NOT NULL DEFAULT 'staff'",
+    );
+    await pool.execute("UPDATE users SET role = 'staff' WHERE role = 'user'");
+    await pool.query(
+      "ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'staff') NOT NULL DEFAULT 'staff'",
+    );
+  } else if (!roleType.includes("'staff'")) {
+    await pool.query(
+      "ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'staff') NOT NULL DEFAULT 'staff'",
+    );
+  }
+}
+
+async function migrateLoginLockoutScope() {
+  const [columns] = await pool.execute(
+    `SELECT column_name
+       FROM information_schema.columns
+      WHERE table_schema = DATABASE()
+        AND table_name = 'login_lockouts'
+        AND column_name IN ('scope', 'lock_scope')`,
+  );
+  const columnNames = new Set(columns.map(({ column_name }) => column_name));
+
+  if (columnNames.has("scope") && !columnNames.has("lock_scope")) {
+    await pool.query(
+      "ALTER TABLE login_lockouts CHANGE COLUMN scope lock_scope ENUM('account', 'ip') NOT NULL",
+    );
+  }
+}
+
+async function bootstrapAdminFromEnvironment() {
+  const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!email) return;
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [updated] = await connection.execute(
+      "UPDATE users SET role = 'admin' WHERE email = ? AND role <> 'admin'",
+      [email],
+    );
+    if (!updated.affectedRows) {
+      await connection.commit();
+      return;
+    }
+
+    const [users] = await connection.execute(
+      "SELECT id FROM users WHERE email = ? LIMIT 1",
+      [email],
+    );
+    await connection.execute(
+      `INSERT INTO audit_logs (actor_user_id, action, target_type, target_id, details_json)
+       VALUES (NULL, 'user.role_bootstrapped', 'user', ?, ?)`,
+      [String(users[0].id), JSON.stringify({ role: "admin", source: "BOOTSTRAP_ADMIN_EMAIL" })],
+    );
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 async function migrateAssignmentColumns() {
   await ensureColumn(
     "assignments",
@@ -232,6 +344,7 @@ const initializaDatabase = async () => {
   try {
     // Create parent table first (subjects), then child table (assignments)
     await pool.execute(initusersTable);
+    await migrateUserRoles();
     await migrateMessengerUserFields();
     await ensureIndex(
       "users",
@@ -251,6 +364,10 @@ const initializaDatabase = async () => {
     );
     await pool.execute(createMessengerLinkChallengesTable);
     await pool.execute(createMessengerUserConfigsTable);
+    await pool.execute(createLoginLockoutsTable);
+    await migrateLoginLockoutScope();
+    await pool.execute(createAuditLogsTable);
+    await bootstrapAdminFromEnvironment();
 
     console.log("✅ Initial database tables checked/created successfully.");
   } catch (error) {

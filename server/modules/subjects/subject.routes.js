@@ -5,12 +5,12 @@ import {
   updateSubject,
   deleteSubject,
 } from "./subject.controller.js";
-import authorize from "../../middleware/auth.middleware.js";
+import authorize, { requireStaff } from "../../middleware/auth.middleware.js";
 const subjectRouter = Router();
 
-subjectRouter.get("", authorize, getSubjects);
-subjectRouter.post("", authorize, createSubjects);
-subjectRouter.put("/:id", authorize, updateSubject);
-subjectRouter.delete("/:id", authorize, deleteSubject);
+subjectRouter.get("", authorize, requireStaff, getSubjects);
+subjectRouter.post("", authorize, requireStaff, createSubjects);
+subjectRouter.put("/:id", authorize, requireStaff, updateSubject);
+subjectRouter.delete("/:id", authorize, requireStaff, deleteSubject);
 
 export default subjectRouter;

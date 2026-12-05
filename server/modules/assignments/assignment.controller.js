@@ -9,6 +9,7 @@
  */
 
 import * as AssignmentService from "./assignment.service.js";
+import { recordAuditEvent } from "../audit/audit.service.js";
 
 async function getAll(req, res, next) {
   try {
@@ -49,6 +50,14 @@ async function addAssignment(req, res, next) {
       req.body,
       req.user.id,
     );
+    await recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "assignment.created",
+      targetType: "assignment",
+      targetId: result.id,
+      details: { subjectId: result.subject_id, status: result.status },
+      ipAddress: req.ip,
+    });
 
     return res.status(201).json({
       success: true,
@@ -67,6 +76,18 @@ async function updateAssignment(req, res, next) {
       req.params.id,
       req.user.id,
     );
+    await recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "assignment.updated",
+      targetType: "assignment",
+      targetId: result.id,
+      details: {
+        fields: Object.keys(req.body || {}).filter((field) =>
+          ["title", "due_date", "subject_id", "status", "reminders", "time_zone"].includes(field),
+        ),
+      },
+      ipAddress: req.ip,
+    });
 
     return res.status(200).json({
       success: true,
@@ -86,6 +107,18 @@ async function patchAssignment(req, res, next) {
       req.user.id,
       true,
     );
+    await recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "assignment.updated",
+      targetType: "assignment",
+      targetId: result.id,
+      details: {
+        fields: Object.keys(req.body || {}).filter((field) =>
+          ["title", "due_date", "subject_id", "status", "reminders", "time_zone"].includes(field),
+        ),
+      },
+      ipAddress: req.ip,
+    });
 
     return res.status(200).json({
       success: true,
@@ -104,6 +137,14 @@ async function changeAssignmentActivity(req, res, next) {
       req.params.id,
       req.user.id,
     );
+    await recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "assignment.activity_changed",
+      targetType: "assignment",
+      targetId: result.id,
+      details: { action: req.body?.action, status: result.status },
+      ipAddress: req.ip,
+    });
 
     return res.status(200).json({
       success: true,
@@ -121,6 +162,14 @@ async function deleteAssignment(req, res, next) {
       req.params.id,
       req.user.id,
     );
+    await recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "assignment.deleted",
+      targetType: "assignment",
+      targetId: req.params.id,
+      details: {},
+      ipAddress: req.ip,
+    });
     
     return res.status(200).json({
       success: true,

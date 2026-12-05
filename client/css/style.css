@@ -92,6 +92,39 @@ body {
   flex: 0 0 24px;
 }
 
+.admin-link svg {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.home-assTask-calender > .sidebar-profile-link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sidebar-profile-link svg {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.sidebar-profile-link:focus-visible {
+  outline: 2px solid var(--main-blue-color);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+#admin-link[hidden] {
+  display: none;
+}
+
 .sidebar-signout-status:empty {
   display: none;
 }
@@ -1029,6 +1062,76 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
   width: 100%;
   min-width: 0;
   padding: 1.5rem;
+}
+
+.profile-dialog {
+  width: min(36rem, calc(100dvw - 2rem));
+}
+
+.profile-dialog-content {
+  padding: clamp(1rem, 4vw, 1.5rem);
+}
+
+.profile-dialog-header h1 {
+  margin: 0;
+  color: var(--text-dark);
+  font-size: 1.35rem;
+}
+
+.profile-section-heading {
+  margin: 0 0 0.8rem;
+  color: var(--text-dark);
+  font-size: 1rem;
+}
+
+.profile-details {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.profile-details > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.4fr) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.8rem 0.9rem;
+  border: var(--status-content-border);
+  border-radius: 10px;
+  background: var(--bg-light);
+}
+
+.profile-details dt {
+  color: var(--pharagraph-status-color);
+  font-size: 0.85rem;
+}
+
+.profile-details dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-dark);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.profile-dialog .profile-password-form {
+  margin-block-start: 1.25rem;
+  padding: 1.25rem 0 0;
+  border-block-start: var(--status-content-border);
+}
+
+.profile-password-help {
+  margin: -0.35rem 0 1.1rem;
+  color: var(--pharagraph-status-color);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.profile-dialog .subject-dialog-status[data-tone="success"] {
+  color: #166534;
+}
+
+.profile-dialog .subject-dialog-status[data-tone="error"] {
+  color: #b91c1c;
 }
 
 .assignment-dialog .subject-dialog-form {
@@ -2164,6 +2267,11 @@ MIT License, Copyright (c) necatimertmetin (Mert Metin)
 @media (max-width: 32rem) {
   .subject-dialog-form {
     padding: 1.15rem;
+  }
+
+  .profile-details > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
   }
 
   .subject-dialog-actions {

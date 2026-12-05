@@ -1,5 +1,6 @@
 import AuthService from "./auth.service.js";
 import jwt from "jsonwebtoken";
+import { recordAuditEvent } from "../audit/audit.service.js";
 
 const authCookieName = "accessToken";
 
@@ -34,6 +35,14 @@ const signUp = async (req, res, next) => {
   try {
     const result = await AuthService.signUp(req.body);
     setAuthCookie(res, result.token);
+    await recordAuditEvent({
+      actorUserId: result.user.id,
+      action: "auth.signup_succeeded",
+      targetType: "user",
+      targetId: result.user.id,
+      details: { role: result.user.role },
+      ipAddress: req.ip,
+    });
 
     return res.status(201).json({
       success: true,
@@ -48,8 +57,16 @@ const signUp = async (req, res, next) => {
 
 const signIn = async (req, res, next) => {
   try {
-    const result = await AuthService.signIn(req.body);
+    const result = await AuthService.signIn(req.body, req.ip);
     setAuthCookie(res, result.token);
+    await recordAuditEvent({
+      actorUserId: result.user.id,
+      action: "auth.login_succeeded",
+      targetType: "user",
+      targetId: result.user.id,
+      details: {},
+      ipAddress: req.ip,
+    });
 
     return res.status(200).json({
       success: true,
@@ -58,6 +75,17 @@ const signIn = async (req, res, next) => {
       data: { user: result.user },
     });
   } catch (error) {
+    if (error.auditReason) {
+      await recordAuditEvent({
+        action: error.auditReason === "lockout" ? "auth.login_locked" : "auth.login_failed",
+        targetType: "account",
+        details: { reason: error.auditReason },
+        ipAddress: req.ip,
+      });
+    }
+    if (error.retryAfterSeconds) {
+      res.set("Retry-After", String(error.retryAfterSeconds));
+    }
     next(error);
   }
 };

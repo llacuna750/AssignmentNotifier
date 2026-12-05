@@ -21,6 +21,8 @@ document.querySelectorAll(".toggle-password").forEach((button) => {
 // 2. Validate a single input using native Constraint Validation API
 const fullNameError =
   "Full name may contain letters, spaces, hyphens, apostrophes, and periods, but cannot include numbers.";
+const passwordStrengthError =
+  "Use at least 12 characters with an uppercase letter, a lowercase letter, a number, and a special character.";
 
 function checkField(input) {
   const errorBox = input.closest(".field").querySelector(".error-text");
@@ -33,12 +35,11 @@ function checkField(input) {
     errorBox.textContent = "Please enter a valid email address.";
   } else if (input.validity.patternMismatch && input.name === "name") {
     errorBox.textContent = fullNameError;
+  } else if (input.validity.patternMismatch && input.name === "password") {
+    errorBox.textContent = passwordStrengthError;
   } else if (input.validity.tooShort) {
     errorBox.textContent = `Password must be at least ${input.minLength} characters.`;
   }
-  setTimeout(() => {
-    errorBox.textContent = "";
-  }, 2000);
   return false;
 }
 
@@ -72,16 +73,19 @@ if (form) {
 
     const data = Object.fromEntries(new FormData(form));
     const mode = form.dataset.authForm;
+    let succeeded;
 
     if (mode === "signup") {
-      const accountCreated = await signUp(data);
-      if (accountCreated) form.reset();
+      succeeded = await signUp(data);
+      if (succeeded) form.reset();
     } else {
-      await signIn(data);
+      succeeded = await signIn(data);
     }
-    setTimeout(() => {
-      statusBanner.textContent = "";
-    }, 3000);
+    if (succeeded) {
+      setTimeout(() => {
+        statusBanner.textContent = "";
+      }, 3000);
+    }
   });
 }
 const baseUrl = window.API_BASE_URL;
@@ -92,6 +96,7 @@ async function signUp(data) {
   try {
     const response = await fetch(`${baseUrl}/api/v1/auth/sign-up`, {
       method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
       },
@@ -145,11 +150,11 @@ async function signIn(data) {
     setTimeout(() => {
       window.location.href = "index.html";
     }, 800);
+    return true;
   } catch (error) {
-    console.log(error.message);
     statusBanner.style.color = "var(--error)";
     statusBanner.textContent = error.message;
-    form.reset();
+    return false;
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }

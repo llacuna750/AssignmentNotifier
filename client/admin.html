@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Administration | Assignment Notifier</title>
+    <link rel="stylesheet" href="./css/admin.css" />
+</head>
+<body>
+    <main class="admin-shell">
+        <header class="admin-header">
+            <div>
+                <p class="eyebrow">IT311 · Information Assurance and Security</p>
+                <h1>Administration</h1>
+                <p class="admin-intro">Manage account roles and review recent security events.</p>
+            </div>
+            <nav aria-label="Administration navigation">
+                <a class="back-link" href="/index.html">Back to Assignment Notifier</a>
+            </nav>
+        </header>
+
+        <p class="admin-status" id="admin-status" role="status" aria-live="polite">Loading administration data…</p>
+
+        <section class="admin-panel" aria-labelledby="users-heading">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="users-heading">User roles</h2>
+                    <p>New accounts start as Staff. Only Admins can change roles.</p>
+                </div>
+                <button class="refresh-button" id="refresh-admin-data" type="button">Refresh</button>
+            </div>
+            <div class="table-scroll" tabindex="0" aria-label="User roles table">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Created</th><th scope="col">Action</th></tr>
+                    </thead>
+                    <tbody id="users-table-body">
+                        <tr><td colspan="5">Loading users…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="audit-heading">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="audit-heading">Recent audit events</h2>
+                    <p>Latest 100 authentication, role, subject, and assignment events.</p>
+                </div>
+            </div>
+            <div class="table-scroll" tabindex="0" aria-label="Recent audit events table">
+                <table class="audit-table">
+                    <thead>
+                        <tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Details</th><th scope="col">IP address</th></tr>
+                    </thead>
+                    <tbody id="audit-table-body">
+                        <tr><td colspan="6">Loading audit events…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="./js/api-config.js" defer></script>
+    <script src="./js/admin.js" defer></script>
+</body>
+</html>

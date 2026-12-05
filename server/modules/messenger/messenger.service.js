@@ -5,9 +5,10 @@ import {
   isMessengerWindowOpen,
 } from "./messenger.time.js";
 
-function createHttpError(message, statusCode) {
+function createHttpError(message, statusCode, code = null) {
   const error = new Error(message);
   error.statusCode = statusCode;
+  if (code) error.code = code;
   return error;
 }
 
@@ -158,6 +159,52 @@ async function requestGraph(config, path, fields = null) {
   }
 }
 
+function describeGraphFailure(body, operation) {
+  const graphError = body?.error;
+  const code = Number(graphError?.code);
+  const subcode = Number(graphError?.error_subcode);
+  let message;
+
+  if (!graphError) {
+    message = "The app server could not reach Meta Graph API while trying to " + operation + ". Check the server's outbound HTTPS connection and retry.";
+  } else if (code === 190 && subcode === 492) {
+    message = "The person associated with this Page access token does not have the required Page role. Generate a new token from an account with access to this Page.";
+  } else if (code === 190) {
+    message = "Meta rejected the saved Page access token. It may be expired or revoked; generate a fresh Page access token for this Page and save it again.";
+  } else if (code === 102) {
+    message = "Meta rejected the saved Page access token because its session is invalid. Generate a fresh Page access token for this Page and save it again.";
+  } else if (code === 104) {
+    message = "Meta rejected the app-secret proof. Confirm the Meta App Secret belongs to the same app that generated this Page access token.";
+  } else if (code === 3 || code === 10 || (code >= 200 && code <= 299)) {
+    message = "Meta denied permission to " + operation + ". Confirm the token is a Page access token from a person with access to this Page, and grant the required Page permissions.";
+  } else if (code === 1 || code === 2 || code === 4 || code === 17 || code === 341 || code === 80001 || code === 80006) {
+    message = "Meta temporarily could not " + operation + ". Wait briefly, then retry.";
+  } else {
+    message = "Meta could not " + operation + ". Check the saved Page ID, Page access token, and Meta App Secret.";
+  }
+
+  if (Number.isSafeInteger(code) && code > 0) {
+    message += " Meta error " + code;
+    if (Number.isSafeInteger(subcode) && subcode > 0) message += "/" + subcode;
+    message += ".";
+  }
+
+  const traceId = graphError?.fbtrace_id;
+  if (typeof traceId === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(traceId)) {
+    message += " Meta trace ID: " + traceId + ".";
+  }
+
+  return message;
+}
+
+function graphDiagnosticCode(body) {
+  const code = Number(body?.error?.code);
+  const subcode = Number(body?.error?.error_subcode);
+  if (!Number.isSafeInteger(code) || code < 1) return "META_GRAPH_UNREACHABLE";
+  return "META_GRAPH_" + code +
+    (Number.isSafeInteger(subcode) && subcode > 0 ? "_" + subcode : "");
+}
+
 function getPublicWebhookCallbackUrl() {
   try {
     const appUrl = new URL(process.env.APP_URL);
@@ -173,8 +220,19 @@ async function testConnection(userId) {
   if (!config) throw createHttpError("Save your Messenger settings before testing the connection.", 409);
 
   const pageResult = await requestGraph(config, "me", "id,name");
-  if (!pageResult.ok || String(pageResult.body?.id ?? "") !== String(config.pageId)) {
-    throw createHttpError("Meta could not verify this Page ID and credential combination. Check the values and permissions.", 400);
+  if (!pageResult.ok) {
+    throw createHttpError(
+      describeGraphFailure(pageResult.body, "verify Page access"),
+      400,
+      graphDiagnosticCode(pageResult.body),
+    );
+  }
+  if (String(pageResult.body?.id ?? "") !== String(config.pageId)) {
+    throw createHttpError(
+      "Meta accepted the credentials but returned a different Page ID. Save a Page access token for the Page ID entered in Messenger settings.",
+      400,
+      "META_PAGE_ID_MISMATCH",
+    );
   }
 
   const subscriptionResult = await requestGraph(
@@ -187,6 +245,12 @@ async function testConnection(userId) {
   const pageMessagesSubscribed = subscriptionResult.ok
     ? subscribedFields.includes("messages")
     : null;
+  const subscriptionCheckMessage = subscriptionResult.ok
+    ? null
+    : describeGraphFailure(
+      subscriptionResult.body,
+      "read the Page's subscribed webhook fields",
+    );
   const webhookCallbackUrl = getPublicWebhookCallbackUrl();
   const webhookVerifyTokenReady = await MessengerRepository.hasWebhookVerifyTokenForUser(
     userId,
@@ -198,6 +262,7 @@ async function testConnection(userId) {
     pageApiConnected: true,
     pageName: String(pageResult.body?.name || "Facebook Page").slice(0, 255),
     pageMessagesSubscribed,
+    subscriptionCheckMessage,
     webhookVerifyTokenReady,
     webhookCallbackUrl,
     webhookCallbackHttps: Boolean(webhookCallbackUrl),

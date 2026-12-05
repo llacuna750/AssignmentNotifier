@@ -17,8 +17,13 @@ import assignmentRouter from "./modules/assignments/assignment.routes.js";
 import messengerRouter from "./modules/messenger/messenger.routes.js";
 import messengerWebhookRouter from "./modules/messenger/messenger.webhook.routes.js";
 import { startMessengerReminderWorker } from "./modules/messenger/messenger.reminder.worker.js";
+import { requireAdmin } from "./middleware/auth.middleware.js";
+import auditRouter from "./modules/audit/audit.routes.js";
 
 const app = express();
+
+// Set TRUST_PROXY=1 only when the app is behind one trusted reverse proxy.
+app.set("trust proxy", process.env.TRUST_PROXY === "1" ? 1 : false);
 
 // Allow the deployed app origin and local development origins.
 const allowedOrigins = new Set(
@@ -83,6 +88,10 @@ app.get(["/", "/index.html"], guardPage("index.html"), (req, res) => {
   res.sendFile(path.join(clientDir, "index.html"));
 });
 
+app.get("/admin.html", guardPage("admin.html"), requireAdmin, (req, res) => {
+  res.sendFile(path.join(clientDir, "admin.html"));
+});
+
 // Serve static assets (login.html, signup.html, CSS, JS, etc.)
 app.use(express.static(clientDir));
 
@@ -105,6 +114,7 @@ app.use("/api/v1/auth/", authRouter);
 
 // Path: /api/v1/user  (GET)
 app.use("/api/v1/users/", userRouter);
+app.use("/api/v1/admin/audit", auditRouter);
 app.use("/api/v1/messenger/", messengerRouter);
 
 app.use("/api/v1/subjects/", subjectRouter);

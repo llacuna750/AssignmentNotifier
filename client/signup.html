@@ -31,9 +31,11 @@
 
             <div class="field">
                 <label for="signup-password">Create Password</label>
+                <span id="signup-password-hint">At least 12 characters, including an uppercase letter, a lowercase letter, a number, and a special character.</span>
                 <div class="password-box">
                     <input id="signup-password" name="password" type="password" autocomplete="new-password"
-                        minlength="8" enterkeyhint="done" required />
+                        minlength="12" pattern="(?=.*\p{Lu})(?=.*\p{Ll})(?=.*\p{N})(?=.*[^\p{L}\p{N}\s])[\s\S]{12,}"
+                        aria-describedby="signup-password-hint" enterkeyhint="done" required />
                     <button type="button" class="toggle-password" aria-pressed="false" aria-label="Show password">
                         Show
                     </button>

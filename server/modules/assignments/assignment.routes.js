@@ -13,15 +13,15 @@ import {
   updateAssignment,
 } from "./assignment.controller.js";
 
-import authorize from "../../middleware/auth.middleware.js";
+import authorize, { requireStaff } from "../../middleware/auth.middleware.js";
 
 const assignmentRouter = Router();
 
-assignmentRouter.get("/", authorize, getAll);
-assignmentRouter.post("/", authorize, addAssignment);
-assignmentRouter.put("/:id", authorize, updateAssignment);
-assignmentRouter.patch("/:id", authorize, patchAssignment);
-assignmentRouter.patch("/:id/activity", authorize, changeAssignmentActivity);
-assignmentRouter.delete("/:id", authorize, deleteAssignment);
+assignmentRouter.get("/", authorize, requireStaff, getAll);
+assignmentRouter.post("/", authorize, requireStaff, addAssignment);
+assignmentRouter.put("/:id", authorize, requireStaff, updateAssignment);
+assignmentRouter.patch("/:id", authorize, requireStaff, patchAssignment);
+assignmentRouter.patch("/:id/activity", authorize, requireStaff, changeAssignmentActivity);
+assignmentRouter.delete("/:id", authorize, requireStaff, deleteAssignment);
 
 export default assignmentRouter;

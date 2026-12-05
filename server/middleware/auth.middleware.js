@@ -51,16 +51,19 @@ const authorize = async (req, res, next) => {
   }
 };
 
-const requireAdmin = (req, res, next) => {
-  if (req.user?.role !== "admin") {
+const requireRole = (...allowedRoles) => (req, res, next) => {
+  if (!allowedRoles.includes(req.user?.role)) {
     return res.status(403).json({
       success: false,
-      message: "Admin access required.",
+      message: `${allowedRoles.map((role) => role[0].toUpperCase() + role.slice(1)).join(" or ")} access required.`,
     });
   }
 
   next();
 };
 
-export { requireAdmin };
+const requireAdmin = requireRole("admin");
+const requireStaff = requireRole("admin", "staff");
+
+export { requireAdmin, requireStaff, requireRole };
 export default authorize;

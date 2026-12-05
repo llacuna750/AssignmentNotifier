@@ -63,6 +63,27 @@
                                 <p class="hide-hamburger-menu">Messenger reminders</p>
                             </div>
                         </button>
+                        <button class="sidebar-link sidebar-profile-link" id="open-profile-dialog" type="button"
+                            aria-haspopup="dialog" aria-controls="profile-dialog" aria-label="Profile">
+                            <div class="profile-link-action hvr-bounce-in">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M5 21a7 7 0 0 1 14 0" />
+                                </svg>
+                                <p class="hide-hamburger-menu">Profile</p>
+                            </div>
+                        </button>
+                        <a class="sidebar-link admin-link" id="admin-link" href="/admin.html" aria-label="Administration" hidden>
+                            <div class="admin-link-action hvr-bounce-in">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6l-8-3Z" />
+                                    <path d="m9 12 2 2 4-4" />
+                                </svg>
+                                <p class="hide-hamburger-menu">Administration</p>
+                            </div>
+                        </a>
                         <button class="sidebar-link sidebar-theme-toggle" id="theme-toggle" type="button"
                             aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
                             <div class="theme-toggle-action hvr-bounce-in">
@@ -370,9 +391,6 @@
                         aria-label="Close Messenger settings">&times;</button>
                 </div>
 
-                <p class="subject-dialog-status messenger-feedback" id="messenger-feedback" role="status"
-                    aria-live="polite"></p>
-
                 <form class="messenger-config-form" id="messenger-config-form"
                     action="/api/v1/messenger/config" method="post" aria-labelledby="messenger-config-title">
                     <h3 id="messenger-config-title">Your Meta connection</h3>
@@ -435,6 +453,8 @@
                         <p>Use this URL and your Verify Token in your Meta App’s Webhooks settings. Enable the <strong>messages</strong> field for the app, then subscribe your Page to <strong>messages</strong>.</p>
                     </div>
 
+                    <p class="subject-dialog-status messenger-feedback" id="messenger-feedback" role="status"
+                        aria-live="polite"></p>
                     <div class="subject-dialog-actions messenger-config-actions">
                         <button class="subject-save" id="messenger-config-save" type="submit">Save settings</button>
                         <button class="subject-cancel" id="messenger-test-connection" type="button" disabled>
@@ -495,6 +515,71 @@
                 <button class="messenger-unlink-button" id="messenger-unlink" type="button" hidden>
                     Disconnect Messenger
                 </button>
+            </div>
+        </dialog>
+
+        <dialog class="subject-dialog profile-dialog" id="profile-dialog"
+            aria-labelledby="profile-dialog-title">
+            <div class="profile-dialog-content">
+                <header class="subject-dialog-header profile-dialog-header">
+                    <h1 id="profile-dialog-title">Profile</h1>
+                    <button class="subject-dialog-close" type="button" data-close-profile-dialog
+                        aria-label="Close profile dialog" autofocus>&times;</button>
+                </header>
+                <p class="subject-dialog-status profile-dialog-status" id="profile-load-status"
+                    role="status" aria-live="polite"></p>
+
+                <section class="profile-details-section" aria-labelledby="profile-details-heading">
+                    <h2 class="profile-section-heading" id="profile-details-heading">Account details</h2>
+                    <dl class="profile-details">
+                        <div>
+                            <dt>Full Name</dt>
+                            <dd id="profile-full-name">Loading…</dd>
+                        </div>
+                        <div>
+                            <dt>Email</dt>
+                            <dd id="profile-email">Loading…</dd>
+                        </div>
+                        <div>
+                            <dt>Role</dt>
+                            <dd id="profile-role">Loading…</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <form class="subject-dialog-form profile-password-form" id="password-change-form" method="post"
+                    action="/api/v1/users/me/password" aria-labelledby="password-change-title">
+                    <h2 class="profile-section-heading" id="password-change-title">Change password</h2>
+                    <p class="profile-password-help">
+                        Confirm your current password and choose a new password that meets the listed requirements.
+                    </p>
+                    <div class="subject-field">
+                        <label for="current-password">Current password</label>
+                        <input id="current-password" name="currentPassword" type="password"
+                            autocomplete="current-password" required />
+                    </div>
+                    <div class="subject-field">
+                        <label for="new-password">New password</label>
+                        <span id="new-password-hint">
+                            At least 12 characters, including an uppercase letter, a lowercase letter, a number, and a special character.
+                        </span>
+                        <input id="new-password" name="newPassword" type="password" autocomplete="new-password"
+                            minlength="12"
+                            pattern="(?=.*\p{Lu})(?=.*\p{Ll})(?=.*\p{N})(?=.*[^\p{L}\p{N}\s])[\s\S]{12,}"
+                            aria-describedby="new-password-hint" required />
+                    </div>
+                    <div class="subject-field">
+                        <label for="confirm-new-password">Confirm new password</label>
+                        <input id="confirm-new-password" name="confirmPassword" type="password"
+                            autocomplete="new-password" minlength="12" required />
+                    </div>
+                    <p class="subject-dialog-status" id="password-change-status" role="status"
+                        aria-live="polite"></p>
+                    <div class="subject-dialog-actions">
+                        <button class="subject-cancel" type="button" data-close-profile-dialog>Cancel</button>
+                        <button class="subject-save" id="save-password-change" type="submit">Save Password</button>
+                    </div>
+                </form>
             </div>
         </dialog>
 

@@ -98,6 +98,14 @@
   color: #bfdbfe;
 }
 
+:root[data-theme="dark"] .profile-dialog .subject-dialog-status[data-tone="success"] {
+  color: #86efac;
+}
+
+:root[data-theme="dark"] .profile-dialog .subject-dialog-status[data-tone="error"] {
+  color: #fca5a5;
+}
+
 :root[data-theme="dark"] .subject-upload {
   border-color: #455a74;
 }

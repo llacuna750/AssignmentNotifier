@@ -222,9 +222,9 @@ if (
                     : ' Check the webhook URL and saved Verify Token below.';
                 showFeedback(`Page access verified${test.pageName ? ` for ${test.pageName}` : ''}. The Page is subscribed to messages.${readyMessage} Confirm the callback URL and Verify Token in Meta Webhooks.`);
             } else if (test.pageMessagesSubscribed === false) {
-                showFeedback('Page access verified, but the Page is not subscribed to the messages webhook field.', true);
+                showFeedback('Page access verified, but messages is not subscribed at both the Meta app and Facebook Page levels.', true);
             } else {
-                showFeedback('Page access verified. The Page messages subscription could not be checked with this token.', true);
+                showFeedback(test.subscriptionCheckMessage || 'Page access verified, but the Page messages subscription could not be checked.', true);
             }
             if (!test.webhookCallbackUrl) {
                 showFeedback('Set APP_URL to your public HTTPS address before configuring the Meta webhook callback.', true);

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import authorize from "../../middleware/auth.middleware.js";
+import authorize, { requireStaff } from "../../middleware/auth.middleware.js";
 import {
   createLinkChallenge,
   getStatus,
@@ -36,7 +36,7 @@ function requireTrustedOrigin(req, res, next) {
   return next();
 }
 
-messengerRouter.use(authorize);
+messengerRouter.use(authorize, requireStaff);
 messengerRouter.get("/status", getStatus);
 messengerRouter.post("/config", requireTrustedOrigin, saveConfig);
 messengerRouter.post("/test-connection", requireTrustedOrigin, testConnection);

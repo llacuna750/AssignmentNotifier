@@ -38,10 +38,15 @@ const errorMiddleware = (err, req, res, next) => {
     databaseError?.message ||
     (statusCode === 500 ? "Internal Server Error." : err.message);
 
-  res.status(statusCode).json({
+  const responseBody = {
     success: false,
     message,
-  });
+  };
+  if (Number.isSafeInteger(err.retryAfterSeconds) && err.retryAfterSeconds > 0) {
+    responseBody.retryAfterSeconds = err.retryAfterSeconds;
+  }
+
+  res.status(statusCode).json(responseBody);
 };
 
 export default errorMiddleware;

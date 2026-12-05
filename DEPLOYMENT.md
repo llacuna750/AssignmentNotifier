@@ -22,10 +22,18 @@ Use a managed MySQL database. The app creates and migrates tables during startup
 | `DB_NAME` | MySQL database name |
 | `JWT_SECRET` | A long, randomly generated secret; do not reuse a development value |
 | `JWT_EXPIRES_IN` | Optional; defaults to `1d` |
+| `BOOTSTRAP_ADMIN_EMAIL` | Optional one-time promotion of an existing account to Admin; remove it after that account has been promoted |
+| `TRUST_PROXY` | Set to `1` when the app is behind one trusted reverse proxy so IP-based login throttling sees the visitor address |
 | `ENCRYPTION_KEY` | Recommended stable random key used to encrypt each user's Messenger secrets; if omitted, the app derives it from `JWT_SECRET` |
 | `ARCJET_KEY` | Arcjet key used by the request protection middleware |
 
 Let the host supply `PORT`. Do not commit `.env` or enter secrets into source files. `APP_URL` is also used to allow the deployed browser origin through CORS; local ports 3000 and 5500 remain enabled for development.
+
+## Admin roles and audit log
+
+New accounts have the Staff role. To bootstrap the first Admin, create the account normally, set `BOOTSTRAP_ADMIN_EMAIL` to that account's email, restart the app once, then remove the variable. Admins can change account roles and review the recent audit log from the Administration page. Staff access stays limited to their own subjects, assignments, and Messenger integration.
+
+Passwords require at least 12 characters with uppercase, lowercase, numeric, and special characters; bcrypt hashes use cost 12. Five failed sign-ins for one account or 20 from one source IP within 15 minutes trigger a 15-minute lockout. Auth, role changes, and subject/assignment create, update, and delete events are retained in `audit_logs` and visible to Admins.
 
 ## Messenger reminders
 
