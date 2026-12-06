@@ -22,7 +22,22 @@ async function getMessengerSettings(userId) {
             messenger_user_configs.app_secret_ciphertext IS NOT NULL AS app_secret_configured,
             messenger_user_configs.verify_token_ciphertext IS NOT NULL AS verify_token_configured,
             messenger_user_configs.page_access_token_ciphertext IS NOT NULL AS page_access_token_configured,
-            DATE_FORMAT(messenger_user_configs.last_tested_at, '%Y-%m-%d %H:%i:%s') AS last_tested_at
+            DATE_FORMAT(messenger_user_configs.last_tested_at, '%Y-%m-%d %H:%i:%s') AS last_tested_at,
+            (SELECT challenges.link_result
+               FROM messenger_link_challenges AS challenges
+              WHERE challenges.user_id = users.id
+              ORDER BY challenges.id DESC
+              LIMIT 1) AS latest_link_result,
+            (SELECT DATE_FORMAT(challenges.expires_at, '%Y-%m-%d %H:%i:%s')
+               FROM messenger_link_challenges AS challenges
+              WHERE challenges.user_id = users.id
+              ORDER BY challenges.id DESC
+              LIMIT 1) AS latest_link_expires_at,
+            (SELECT challenges.consumed_at
+               FROM messenger_link_challenges AS challenges
+              WHERE challenges.user_id = users.id
+              ORDER BY challenges.id DESC
+              LIMIT 1) AS latest_link_consumed_at
        FROM users
        LEFT JOIN messenger_user_configs ON messenger_user_configs.user_id = users.id
       WHERE users.id = ?
@@ -397,10 +412,8 @@ async function consumeLinkChallenge({ codeHash, userIds, pageId, psid, linkedAt 
       `SELECT id, user_id
          FROM messenger_link_challenges
         WHERE code_hash = ?
-          AND consumed_at IS NULL
-          AND expires_at > ?
         LIMIT 1`,
-      [codeHash, linkedAt],
+      [codeHash],
     );
     const candidate = challenges[0];
     if (!candidate || !scopedUserIds.has(String(candidate.user_id))) {
@@ -422,21 +435,34 @@ async function consumeLinkChallenge({ codeHash, userIds, pageId, psid, linkedAt 
     }
 
     const [lockedChallenges] = await connection.execute(
-      `SELECT id, user_id
+      `SELECT id, user_id, consumed_at,
+              expires_at <= ? AS is_expired
          FROM messenger_link_challenges
         WHERE id = ?
           AND user_id = ?
           AND code_hash = ?
-          AND consumed_at IS NULL
-          AND expires_at > ?
         LIMIT 1
         FOR UPDATE`,
-      [candidate.id, candidate.user_id, codeHash, linkedAt],
+      [linkedAt, candidate.id, candidate.user_id, codeHash],
     );
     const challenge = lockedChallenges[0];
     if (!challenge) {
       await connection.rollback();
       return false;
+    }
+    if (challenge.consumed_at) {
+      await connection.rollback();
+      return false;
+    }
+    if (challenge.is_expired) {
+      await connection.execute(
+        `UPDATE messenger_link_challenges
+            SET link_result = 'expired'
+          WHERE id = ? AND consumed_at IS NULL`,
+        [challenge.id],
+      );
+      await connection.commit();
+      return { status: "expired" };
     }
 
     const [updatedUser] = await connection.execute(
@@ -459,18 +485,61 @@ async function consumeLinkChallenge({ codeHash, userIds, pageId, psid, linkedAt 
 
     await connection.execute(
       `UPDATE messenger_link_challenges
-          SET consumed_at = ?
+          SET consumed_at = ?, link_result = 'linked'
         WHERE id = ? AND consumed_at IS NULL`,
       [linkedAt, challenge.id],
     );
     await connection.commit();
-    return true;
+    return { status: "linked" };
   } catch (error) {
     await connection.rollback();
     throw error;
   } finally {
     connection.release();
   }
+}
+
+async function markLinkChallengeResult({ codeHash, userIds, result }) {
+  const scopedUserIds = [...new Set((userIds || []).map(Number).filter(Number.isSafeInteger))];
+  if (!scopedUserIds.length) return false;
+  const placeholders = scopedUserIds.map(() => "?").join(", ");
+  const [update] = await pool.execute(
+    `UPDATE messenger_link_challenges
+        SET link_result = ?
+      WHERE code_hash = ?
+        AND user_id IN (${placeholders})
+        AND consumed_at IS NULL`,
+    [result, codeHash, ...scopedUserIds],
+  );
+  return update.affectedRows > 0;
+}
+
+async function markInvalidLinkChallenge({ userIds, pageId, attemptedAt }) {
+  const scopedUserIds = [...new Set((userIds || []).map(Number).filter(Number.isSafeInteger))];
+  if (!scopedUserIds.length) return false;
+  const placeholders = scopedUserIds.map(() => "?").join(", ");
+  const [challenges] = await pool.execute(
+    `SELECT challenges.id
+       FROM messenger_link_challenges AS challenges
+       INNER JOIN messenger_user_configs AS configs ON configs.user_id = challenges.user_id
+      WHERE challenges.user_id IN (${placeholders})
+        AND configs.page_id = ?
+        AND challenges.consumed_at IS NULL
+        AND challenges.expires_at > ?
+      ORDER BY challenges.id DESC
+      LIMIT 2`,
+    [...scopedUserIds, pageId, attemptedAt],
+  );
+  // Only attribute a mistyped code when there is exactly one active challenge
+  // for this verified Page webhook. Shared Pages can have several accounts.
+  if (challenges.length !== 1) return false;
+  const [update] = await pool.execute(
+    `UPDATE messenger_link_challenges
+        SET link_result = 'invalid_code'
+      WHERE id = ? AND consumed_at IS NULL AND expires_at > ?`,
+    [challenges[0].id, attemptedAt],
+  );
+  return update.affectedRows > 0;
 }
 
 const reminderCandidateSelect = `
@@ -609,6 +678,8 @@ export {
   unlinkAccount,
   recordInboundMessage,
   consumeLinkChallenge,
+  markLinkChallengeResult,
+  markInvalidLinkChallenge,
   findReminderCandidates,
   findReminderCandidateById,
   acquireReminderLock,

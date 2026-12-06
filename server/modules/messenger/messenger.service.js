@@ -3,6 +3,7 @@ import * as MessengerRepository from "./messenger.repository.js";
 import {
   formatPhtSqlDateTime,
   isMessengerWindowOpen,
+  parsePhtSqlDateTime,
 } from "./messenger.time.js";
 
 function createHttpError(message, statusCode, code = null) {
@@ -74,6 +75,15 @@ async function getStatus(userId) {
     String(status.messenger_page_id) === String(status.config_page_id),
   );
   const lastInboundAt = connected ? status.messenger_last_inbound_at || null : null;
+  const challengeExpiresAt = status.latest_link_expires_at || null;
+  const challengeExpiry = parsePhtSqlDateTime(challengeExpiresAt);
+  const challengeExpired = Boolean(challengeExpiry && challengeExpiry.getTime() <= Date.now());
+  let linkStatus = status.latest_link_result || "idle";
+  if (connected) {
+    linkStatus = "linked";
+  } else if (!status.latest_link_result && challengeExpiresAt && !status.latest_link_consumed_at) {
+    linkStatus = challengeExpired ? "expired" : "pending";
+  }
 
   return {
     configured,
@@ -88,6 +98,8 @@ async function getStatus(userId) {
     },
     lastTestedAt: status.last_tested_at || null,
     connected,
+    linkStatus,
+    linkCodeExpiresAt: challengeExpiresAt,
     remindersEnabled: Boolean(connected && status.messenger_reminders_enabled),
     linkedAt: status.messenger_linked_at || null,
     lastInboundAt,
@@ -366,17 +378,25 @@ async function handleInboundMessage({ userIds, pageId, psid, text, timestamp }) 
 
   const codeHash = createHash("sha256").update(normalizedCode).digest("hex");
   try {
-    return await MessengerRepository.consumeLinkChallenge({
+    const result = await MessengerRepository.consumeLinkChallenge({
       codeHash,
       userIds,
       pageId,
       psid,
       linkedAt: inboundAt,
     });
+    if (result) return result;
+    await MessengerRepository.markInvalidLinkChallenge({ userIds, pageId, attemptedAt: inboundAt });
+    return false;
   } catch (error) {
     if (error?.code === "ER_DUP_ENTRY") {
+      await MessengerRepository.markLinkChallengeResult({
+        codeHash,
+        userIds,
+        result: "already_linked",
+      });
       console.warn("Messenger link was rejected because that recipient is already linked.");
-      return false;
+      return { status: "already_linked" };
     }
     throw error;
   }

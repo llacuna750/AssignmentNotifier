@@ -137,14 +137,31 @@ if (
         }
     }
 
-    async function refreshStatus(message = '') {
+    function showLinkStatus(status) {
+        const messages = {
+            linked: ['Messenger is linked to this account. You can enable reminders now.', false],
+            already_linked: ['This Messenger account is already linked to another AssignmentNotifier account. Disconnect it from that account first, or use a different Messenger account.', true],
+            invalid_code: ['The code received did not match an active link code. Generate a new code and send it by itself to this Page.', true],
+            expired: ['The link code expired. Generate a new code and send it to this Page.', true],
+            pending: ['No link response has arrived yet. Send the displayed code by itself to this Page, then check again. If you no longer have the code, generate another one. Codes expire after 10 minutes.', false],
+            idle: ['No link code has been created yet. Generate one first.', false],
+        };
+        const [message, isError] = messages[status.linkStatus] || messages.idle;
+        showFeedback(message, isError);
+    }
+
+    async function refreshStatus(message = '', showLinkResult = false) {
         refreshStatusButton.disabled = true;
         refreshStatusButton.setAttribute('aria-busy', 'true');
+        if (showLinkResult) showFeedback('Checking for a Messenger link response…');
         try {
             const result = await requestJson('/status');
             setStatus(result.data);
-            if (result.data.connected) clearLinkCode();
+            if (['linked', 'already_linked', 'invalid_code', 'expired'].includes(result.data.linkStatus)) {
+                clearLinkCode();
+            }
             if (message) showFeedback(message);
+            else if (showLinkResult) showLinkStatus(result.data);
             else if (!result.data.configured) showFeedback('Enter and save your Meta connection values to continue.');
             else showFeedback('Messenger settings loaded.');
         } catch (error) {
@@ -263,7 +280,7 @@ if (
     });
 
     refreshStatusButton.addEventListener('click', () => {
-        void refreshStatus('Messenger link status updated.');
+        void refreshStatus('', true);
     });
 
     remindersCheckbox.addEventListener('change', async () => {

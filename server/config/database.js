@@ -40,6 +40,7 @@ const createMessengerLinkChallengesTable = `
     user_id INT UNSIGNED NOT NULL,
     code_hash CHAR(64) NOT NULL,
     expires_at DATETIME NOT NULL,
+    link_result VARCHAR(32) NULL DEFAULT NULL,
     consumed_at DATETIME NULL DEFAULT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -364,6 +365,7 @@ const initializaDatabase = async () => {
       "CREATE INDEX idx_assignments_24h_reminder ON assignments (status, due_date, notified_24h_at)",
     );
     await pool.execute(createMessengerLinkChallengesTable);
+    await ensureColumn("messenger_link_challenges", "link_result", "VARCHAR(32) NULL DEFAULT NULL");
     await pool.execute(createMessengerUserConfigsTable);
     await pool.execute(createLoginLockoutsTable);
     await migrateLoginLockoutScope();
