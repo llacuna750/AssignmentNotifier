@@ -547,6 +547,7 @@ const reminderCandidateSelect = `
            assignment_reminders.assignment_id,
            assignment_reminders.slot_number,
            assignments.title,
+           assignments.task_type,
            DATE_FORMAT(assignments.due_date, '%Y-%m-%d %H:%i:%s') AS due_date,
            DATE_FORMAT(assignment_reminders.remind_at, '%Y-%m-%d %H:%i:%s') AS remind_at,
            assignments.status,

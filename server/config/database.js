@@ -132,6 +132,7 @@ const initassignmentTable = `
     CREATE TABLE IF NOT EXISTS assignments (
       id int primary key auto_increment,
       title varchar(150) not null,
+      task_type varchar(80) not null default 'Assignment',
       due_date datetime not null,
       remind_at datetime null default null,
       reminder_sent_at datetime null default null,
@@ -341,6 +342,18 @@ async function migrateAssignmentColumns() {
   );
 }
 
+async function migrateAssignmentTaskType() {
+  await ensureColumn(
+    "assignments",
+    "task_type",
+    "VARCHAR(80) NOT NULL DEFAULT 'Assignment'",
+    "title",
+  );
+  await pool.execute(
+    "UPDATE assignments SET task_type = 'Assignment' WHERE task_type IS NULL OR TRIM(task_type) = ''",
+  );
+}
+
 
 const initializaDatabase = async () => {
   try {
@@ -356,6 +369,7 @@ const initializaDatabase = async () => {
     await pool.execute(initsubjectTable);
     await pool.execute(initassignmentTable);
     await migrateAssignmentColumns();
+    await migrateAssignmentTaskType();
     await pool.execute(createAssignmentRemindersTable);
     await pool.execute(migrateSingleAssignmentReminders);
     await pool.execute(clearMigratedAssignmentReminderColumns);

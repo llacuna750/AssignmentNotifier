@@ -83,7 +83,7 @@ async function updateAssignment(req, res, next) {
       targetId: result.id,
       details: {
         fields: Object.keys(req.body || {}).filter((field) =>
-          ["title", "due_date", "subject_id", "status", "reminders", "time_zone"].includes(field),
+          ["title", "task_type", "custom_task_type", "due_date", "subject_id", "status", "reminders", "time_zone"].includes(field),
         ),
       },
       ipAddress: req.ip,
@@ -114,7 +114,7 @@ async function patchAssignment(req, res, next) {
       targetId: result.id,
       details: {
         fields: Object.keys(req.body || {}).filter((field) =>
-          ["title", "due_date", "subject_id", "status", "reminders", "time_zone"].includes(field),
+          ["title", "task_type", "custom_task_type", "due_date", "subject_id", "status", "reminders", "time_zone"].includes(field),
         ),
       },
       ipAddress: req.ip,

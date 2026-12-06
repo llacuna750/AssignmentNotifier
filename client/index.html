@@ -244,7 +244,7 @@
                 <div class="subject-dialog-header">
                     <div>
                         <h2 id="assignment-dialog-title">Create Assignment</h2>
-                        <p class="assignment-dialog-description">Add an assignment and choose its due date and subject.
+                        <p class="assignment-dialog-description">Add an assignment and choose its task type, due date, and subject.
                         </p>
                     </div>
                     <button class="subject-dialog-close" type="button" data-close-assignment-dialog
@@ -256,6 +256,35 @@
                     <input id="assignment-title" name="title" type="text" maxlength="150"
                         placeholder="Enter assignment title" autocomplete="off" required />
                 </div>
+
+                <fieldset class="assignment-task-type subject-field">
+                    <legend>Task type</legend>
+                    <div class="assignment-task-type-options">
+                        <label class="assignment-task-type-option" for="assignment-task-type-assignment">
+                            <input id="assignment-task-type-assignment" name="task_type_choice" type="radio"
+                                value="Assignment" checked />
+                            <span>Assignment</span>
+                        </label>
+                        <label class="assignment-task-type-option" for="assignment-task-type-activity">
+                            <input id="assignment-task-type-activity" name="task_type_choice" type="radio"
+                                value="Activity" />
+                            <span>Activity</span>
+                        </label>
+                        <label class="assignment-task-type-option" for="assignment-task-type-pit">
+                            <input id="assignment-task-type-pit" name="task_type_choice" type="radio" value="PIT" />
+                            <span>PIT</span>
+                        </label>
+                        <label class="assignment-task-type-option" for="assignment-task-type-other">
+                            <input id="assignment-task-type-other" name="task_type_choice" type="radio" value="Other" />
+                            <span>Other</span>
+                        </label>
+                    </div>
+                    <div class="assignment-custom-task-type" id="assignment-custom-task-type-field" hidden>
+                        <label for="assignment-custom-task-type">Specify task type</label>
+                        <input id="assignment-custom-task-type" name="custom_task_type" type="text" maxlength="80"
+                            placeholder="e.g., Quiz, Lab Exercise, Project" autocomplete="off" />
+                    </div>
+                </fieldset>
 
                 <div class="subject-field">
                     <label for="assignment-due-date">Due date</label>

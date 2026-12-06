@@ -19,6 +19,9 @@ const assignmentDetailStartedAt = document.querySelector('[data-assignment-detai
 const assignmentDetailCompletedAt = document.querySelector('[data-assignment-detail="completed-at"]');
 const assignmentDetailTimeSpent = document.querySelector('[data-assignment-detail="time-spent"]');
 const titleInput = document.getElementById('assignment-title');
+const taskTypeInputs = [...document.querySelectorAll('input[name="task_type_choice"]')];
+const customTaskTypeField = document.getElementById('assignment-custom-task-type-field');
+const customTaskTypeInput = document.getElementById('assignment-custom-task-type');
 const dueDateInput = document.getElementById('assignment-due-date');
 const reminderCountInputs = [...document.querySelectorAll('input[name="reminder_count"]')];
 const reminderSlotsContainer = document.getElementById('assignment-reminder-slots');
@@ -45,11 +48,13 @@ if (
     assignmentDetailsStatus && assignmentDetailSubject && assignmentDetailInstructor && assignmentDetailDueDate &&
     assignmentDetailStatus &&
     assignmentDetailStartedAt && assignmentDetailCompletedAt && assignmentDetailTimeSpent &&
-    titleInput && dueDateInput && reminderCountInputs.length && reminderSlotsContainer && reminderWarning && subjectSelect &&
+    titleInput && taskTypeInputs.length && customTaskTypeField && customTaskTypeInput && dueDateInput &&
+    reminderCountInputs.length && reminderSlotsContainer && reminderWarning && subjectSelect &&
     instructorField && instructorInput && statusField && statusSelect && dialogStatus && submitButton &&
     assignmentLists.length
 ) {
     const allowedStatuses = new Set(['pending', 'in_progress', 'completed']);
+    const standardTaskTypes = new Set(['Assignment', 'Activity', 'PIT']);
     const pendingAssignmentIds = new Set();
     const sleepPointerPositions = new WeakMap();
     const reduceMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,6 +68,31 @@ if (
     let countdownInterval = 0;
     let countdownRefreshVersion = 0;
     let countdownApiPromise = null;
+
+    function getSelectedTaskType() {
+        return taskTypeInputs.find((input) => input.checked)?.value || 'Assignment';
+    }
+
+    function updateCustomTaskTypeField() {
+        const isOther = getSelectedTaskType() === 'Other';
+        customTaskTypeField.hidden = !isOther;
+        customTaskTypeInput.required = isOther;
+        if (!isOther) {
+            customTaskTypeInput.value = '';
+            customTaskTypeInput.setCustomValidity('');
+        }
+    }
+
+    function getTaskTypePayload() {
+        const taskType = getSelectedTaskType();
+        return taskType === 'Other'
+            ? { task_type: taskType, custom_task_type: customTaskTypeInput.value.trim() }
+            : { task_type: taskType };
+    }
+
+    function resolveTaskType(taskType, customTaskType = '') {
+        return taskType === 'Other' ? customTaskType.trim() : taskType || 'Assignment';
+    }
     let countdownApi = null;
     const calendarView = createCalendarView({
         getAssignments: () => assignments,
@@ -985,6 +1015,10 @@ if (
             title.textContent = displayedTitle;
         }
 
+        const taskTypeBadge = document.createElement('span');
+        taskTypeBadge.className = 'assignment-task-type-badge';
+        taskTypeBadge.textContent = assignment.task_type?.trim() || 'Assignment';
+
         const instructor = document.createElement('p');
         instructor.className = 'instructor';
         instructor.textContent = subject?.instructor || assignment.instructor || '';
@@ -993,7 +1027,7 @@ if (
         dueDate.className = 'due-date';
         dueDate.textContent = formatDueDate(assignment.due_date);
 
-        copy.append(title, instructor, dueDate);
+        copy.append(title, taskTypeBadge, instructor, dueDate);
         if (status !== 'completed') {
             copy.append(createCountdownElement(assignment.due_date));
         }
@@ -1291,6 +1325,7 @@ if (
         const updatedValues = {
             ...assignment,
             ...changes,
+            task_type: resolveTaskType(changes.task_type, changes.custom_task_type),
             subject,
             subject_id: subject?.id ?? changes.subject_id ?? assignment.subject_id,
             status: normalizeStatus(changes.status ?? assignment.status),
@@ -1333,6 +1368,8 @@ if (
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 title: updatedValues.title,
+                task_type: changes.task_type,
+                ...(changes.task_type === 'Other' ? { custom_task_type: changes.custom_task_type } : {}),
                 due_date: toDatabaseDateTime(updatedValues.due_date),
                 reminder_count: updatedValues.reminder_count,
                 reminders: updatedValues.reminders,
@@ -1465,6 +1502,14 @@ if (
         editingAssignment = assignment;
         form.reset();
         titleInput.setCustomValidity('');
+        const taskType = standardTaskTypes.has(assignment?.task_type)
+            ? assignment.task_type
+            : assignment?.task_type
+                ? 'Other'
+                : 'Assignment';
+        taskTypeInputs.forEach((input) => { input.checked = input.value === taskType; });
+        customTaskTypeInput.value = taskType === 'Other' ? assignment.task_type : '';
+        updateCustomTaskTypeField();
         dialogStatus.textContent = '';
         dialogTitle.textContent = assignment ? 'Update Assignment' : 'Create Assignment';
         submitButton.textContent = assignment ? 'Save Changes' : 'Create Assignment';
@@ -1522,6 +1567,8 @@ if (
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 title: values.title,
+                task_type: values.task_type,
+                ...(values.task_type === 'Other' ? { custom_task_type: values.custom_task_type } : {}),
                 due_date: toDatabaseDateTime(values.due_date),
                 reminder_count: values.reminder_count,
                 reminders: values.reminders,
@@ -1533,6 +1580,7 @@ if (
         return {
             ...result.data,
             title: result.data.title || values.title,
+            task_type: result.data.task_type || resolveTaskType(values.task_type, values.custom_task_type),
             due_date: result.data.due_date || values.due_date,
             reminder_count: result.data.reminder_count ?? values.reminder_count,
             reminders: result.data.reminders ?? values.reminders,
@@ -1549,6 +1597,14 @@ if (
     }
 
     openButton.addEventListener('click', () => { void openAssignmentDialog(); });
+    taskTypeInputs.forEach((input) => {
+        input.addEventListener('change', updateCustomTaskTypeField);
+    });
+    customTaskTypeInput.addEventListener('input', () => {
+        customTaskTypeInput.setCustomValidity(
+            customTaskTypeInput.value.trim() ? '' : 'Specify the custom task type.',
+        );
+    });
     subjectSelect.addEventListener('change', showInstructorForSelectedSubject);
     dueDateInput.addEventListener('input', updateCountdownPreview);
     dueDateInput.addEventListener('change', () => updateReminderPreview({ validate: true, showWarning: true }));
@@ -1583,6 +1639,11 @@ if (
         event.preventDefault();
         dialogStatus.textContent = '';
         titleInput.setCustomValidity(titleInput.value.trim() ? '' : 'Enter an assignment title.');
+        if (getSelectedTaskType() === 'Other') {
+            customTaskTypeInput.setCustomValidity(
+                customTaskTypeInput.value.trim() ? '' : 'Specify the custom task type.',
+            );
+        }
         updateReminderPreview({ validate: true, showWarning: true });
         if (!form.reportValidity()) return;
 
@@ -1599,6 +1660,7 @@ if (
 
         const values = {
             title: titleInput.value.trim(),
+            ...getTaskTypePayload(),
             due_date: dueDateInput.value,
             ...getReminderPayload(),
             subject_id: selectedSubject.id,
@@ -1645,6 +1707,7 @@ if (
 
     dialog.addEventListener('close', () => {
         form.reset();
+        updateCustomTaskTypeField();
         setReminderDrafts([]);
         renderReminderSlots();
         if (countdownPreview) {

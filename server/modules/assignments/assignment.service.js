@@ -9,6 +9,7 @@
 import * as AssignmentRepository from "./assignment.repository.js";
 
 const appTimeZone = "Asia/Manila";
+const standardTaskTypes = new Set(["Assignment", "Activity", "PIT"]);
 
 const createError = (message, statusCode) => {
   const error = new Error(message);
@@ -103,6 +104,28 @@ function hasOwn(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key);
 }
 
+function parseTaskType(body, currentTaskType = "Assignment") {
+  if (!hasOwn(body, "task_type")) return currentTaskType || "Assignment";
+
+  const taskType = body.task_type;
+  if (standardTaskTypes.has(taskType)) return taskType;
+  if (taskType !== "Other") {
+    throw createError("Choose Assignment, Activity, PIT, or Other as the task type.", 400);
+  }
+
+  const customTaskType = typeof body.custom_task_type === "string"
+    ? body.custom_task_type.trim()
+    : "";
+  if (
+    !customTaskType ||
+    customTaskType.length > 80 ||
+    /[\u0000-\u001f\u007f]/.test(customTaskType)
+  ) {
+    throw createError("Specify a task type between 1 and 80 characters.", 400);
+  }
+  return customTaskType;
+}
+
 function parseReminderSchedule(body, dueDate, { allowOmitted = false } = {}) {
   const hasCount = hasOwn(body, "reminder_count");
   const hasReminders = hasOwn(body, "reminders");
@@ -190,10 +213,12 @@ async function createAssignment(params, userId) {
     throw createError("Title must be between 1 and 150 characters.", 400);
   }
   const dueDate = parseDueDate(rawDueDate);
+  const taskType = parseTaskType(params || {});
   const reminders = parseReminderSchedule(params || {}, dueDate);
   const subjectId = parsePositiveId(rawSubjectId, "Subject ID");
   const assignmentCreate = await AssignmentRepository.createForUser(
     title,
+    taskType,
     dueDate,
     subjectId,
     userId,
@@ -215,6 +240,7 @@ async function updateAssignment(params, assignmentId, userId, partial = false) {
   const rawTitle = hasOwn(body, "title") ? body.title : partial ? current.title : undefined;
   const rawDueDate = hasOwn(body, "due_date") ? body.due_date : partial ? current.due_date : undefined;
   const rawSubjectId = hasOwn(body, "subject_id") ? body.subject_id : partial ? current.subject_id : undefined;
+  const taskType = parseTaskType(body, current.task_type);
   const status = hasOwn(body, "status") ? body.status : partial ? current.status : undefined;
   const title = typeof rawTitle === "string" ? rawTitle.trim() : "";
   if (!title || title.length > 150) {
@@ -233,6 +259,7 @@ async function updateAssignment(params, assignmentId, userId, partial = false) {
   const updatedAssignment = await AssignmentRepository.updateForUser(
     id,
     title,
+    taskType,
     dueDate,
     reminders,
     subjectId,

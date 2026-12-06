@@ -43,14 +43,32 @@ function formatTimeLeft(dueInstant, now = new Date()) {
   return deltaMilliseconds < 0 ? `Overdue by ${duration}` : duration;
 }
 
+function cleanMessageField(value, fallback) {
+  const cleaned = String(value ?? fallback)
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .trim();
+  return cleaned || fallback;
+}
+
 function createReminderText(assignment, now = new Date()) {
   const dueInstant = parsePhtSqlDateTime(assignment.due_date);
   if (!dueInstant) throw new Error("The assignment deadline is invalid.");
+  const title = cleanMessageField(assignment.title, "Untitled task");
+  const taskType = cleanMessageField(assignment.task_type, "Assignment");
+  const subject = cleanMessageField(assignment.subject_title, "Unknown subject");
+  const closingLine = dueInstant.getTime() < now.getTime()
+    ? "This deadline has passed—check the task status and plan your next step."
+    : "Stay on track—make sure to submit before the deadline!";
   return [
-    `⏰ Due Soon: ${assignment.title}`,
-    `- Subject: ${assignment.subject_title || "Unknown subject"}`,
-    `- Deadline: ${formatDueDate(assignment.due_date)}`,
-    `- Time Left: ${formatTimeLeft(dueInstant, now)}`,
+    "📌 *AssignmentNotifier Reminder*",
+    "━━━━━━━━━━━━━━━━━━",
+    `⏰ *Due Soon:* ${title}`,
+    `🏷️ *Type:* ${taskType}`,
+    `📚 *Subject:* ${subject}`,
+    `🗓️ *Deadline:* ${formatDueDate(assignment.due_date)}`,
+    `⏳ *Time Left:* ${formatTimeLeft(dueInstant, now)}`,
+    "━━━━━━━━━━━━━━━━━━",
+    closingLine,
   ].join("\n");
 }
 

@@ -3,6 +3,7 @@ import pool from "../../config/database.js";
 const assignmentSelect = `
   SELECT assignments.id,
          assignments.title,
+         assignments.task_type,
          DATE_FORMAT(assignments.due_date, '%Y-%m-%d %H:%i:%s') AS due_date,
          assignments.status,
          DATE_FORMAT(assignments.started_at, '%Y-%m-%dT%H:%i:%s') AS started_at,
@@ -132,16 +133,16 @@ async function findByIdForUser(id, userId, database = pool) {
   return withReminders;
 }
 
-async function createForUser(title, dueDate, subjectId, userId, reminders) {
+async function createForUser(title, taskType, dueDate, subjectId, userId, reminders) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
     const [created] = await connection.execute(
-      `INSERT INTO assignments (title, due_date, subject_id)
-       SELECT ?, ?, subjects.id
+      `INSERT INTO assignments (title, task_type, due_date, subject_id)
+       SELECT ?, ?, ?, subjects.id
          FROM subjects
         WHERE subjects.id = ? AND subjects.user_id = ?`,
-      [title, dueDate, subjectId, userId],
+      [title, taskType, dueDate, subjectId, userId],
     );
     if (created.affectedRows === 0) {
       await connection.rollback();
@@ -163,6 +164,7 @@ async function loadLockedAssignment(connection, id, userId) {
   const [rows] = await connection.execute(
     `SELECT assignments.id,
             assignments.title,
+            assignments.task_type,
             DATE_FORMAT(assignments.due_date, '%Y-%m-%d %H:%i:%s') AS due_date,
             assignments.status,
             DATE_FORMAT(assignments.started_at, '%Y-%m-%dT%H:%i:%s') AS started_at_local,
@@ -181,6 +183,7 @@ async function applyAssignmentUpdate({
   id,
   userId,
   title,
+  taskType,
   dueDate,
   reminders,
   subjectId,
@@ -218,6 +221,7 @@ async function applyAssignmentUpdate({
     const shouldComplete = current.status === "in_progress" && targetStatus === "completed";
     const preserveCompletedDetails = current.status === "completed" && targetStatus === "completed";
     const nextTitle = title ?? current.title;
+    const nextTaskType = taskType ?? current.task_type ?? "Assignment";
     const nextDueDate = dueDate ?? current.due_date;
     const dueDateChanged = nextDueDate !== current.due_date;
     const nextSubjectId = subjectId ?? current.subject_id;
@@ -225,27 +229,27 @@ async function applyAssignmentUpdate({
     if (shouldStart) {
       await connection.execute(
         `UPDATE assignments
-            SET title = ?,
+            SET title = ?, task_type = ?,
                 notified_24h_at = IF(due_date = ?, notified_24h_at, NULL),
                 due_date = ?, subject_id = ?, status = 'in_progress',
                 started_at = ?, completed_session_started_at = NULL, completed_at = NULL
           WHERE id = ?`,
-        [nextTitle, nextDueDate, nextDueDate, nextSubjectId, localNow, id],
+        [nextTitle, nextTaskType, nextDueDate, nextDueDate, nextSubjectId, localNow, id],
       );
     } else if (shouldPause) {
       await connection.execute(
         `UPDATE assignments
-            SET title = ?,
+            SET title = ?, task_type = ?,
                 notified_24h_at = IF(due_date = ?, notified_24h_at, NULL),
                 due_date = ?, subject_id = ?, status = 'pending',
                 started_at = NULL, completed_session_started_at = NULL, completed_at = NULL
           WHERE id = ?`,
-        [nextTitle, nextDueDate, nextDueDate, nextSubjectId, id],
+        [nextTitle, nextTaskType, nextDueDate, nextDueDate, nextSubjectId, id],
       );
     } else if (shouldComplete) {
       await connection.execute(
         `UPDATE assignments
-            SET title = ?,
+            SET title = ?, task_type = ?,
                 notified_24h_at = IF(due_date = ?, notified_24h_at, NULL),
                 due_date = ?, subject_id = ?, status = ?,
                 completed_session_started_at = started_at,
@@ -260,12 +264,12 @@ async function applyAssignmentUpdate({
                 ),
                 started_at = NULL
           WHERE id = ?`,
-        [nextTitle, nextDueDate, nextDueDate, nextSubjectId, targetStatus, localNow, localNow, id],
+        [nextTitle, nextTaskType, nextDueDate, nextDueDate, nextSubjectId, targetStatus, localNow, localNow, id],
       );
     } else {
       await connection.execute(
         `UPDATE assignments
-            SET title = ?,
+            SET title = ?, task_type = ?,
                 notified_24h_at = IF(due_date = ?, notified_24h_at, NULL),
                 due_date = ?, subject_id = ?, status = ?,
                 started_at = IF(? = 'in_progress', started_at, NULL),
@@ -274,6 +278,7 @@ async function applyAssignmentUpdate({
           WHERE id = ?`,
         [
           nextTitle,
+          nextTaskType,
           nextDueDate,
           nextDueDate,
           nextSubjectId,
@@ -307,11 +312,12 @@ async function applyAssignmentUpdate({
   }
 }
 
-async function updateForUser(id, title, dueDate, reminders, subjectId, status, userId, localNow) {
+async function updateForUser(id, title, taskType, dueDate, reminders, subjectId, status, userId, localNow) {
   return applyAssignmentUpdate({
     id,
     userId,
     title,
+    taskType,
     dueDate,
     reminders,
     subjectId,
