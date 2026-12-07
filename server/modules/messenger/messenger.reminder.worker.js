@@ -10,25 +10,6 @@ const reminderIntervalMilliseconds = 10_000;
 const oneDayMilliseconds = 24 * 60 * 60 * 1000;
 const academicTaskTypes = new Set(["assignment", "activity", "pit"]);
 const academicContextPattern = /\b(?:quizzes?|exams?|tests?|labs?|projects?|papers?|reports?|defenses?|capstones?|recitations?|homework|coursework|schoolwork|classwork|theses|essays?)\b/i;
-const generalSubjectLabels = new Set([
-  "appointments",
-  "chores",
-  "errands",
-  "fitness",
-  "general",
-  "health",
-  "household",
-  "life",
-  "misc",
-  "miscellaneous",
-  "n a",
-  "na",
-  "none",
-  "other",
-  "personal",
-  "unknown",
-  "work",
-]);
 const generalClosingLines = [
   "Plan ahead so everything is ready on time.",
   "Set aside a quick block of time before it's due.",
@@ -76,18 +57,15 @@ function cleanMessageField(value, fallback) {
   return cleaned || fallback;
 }
 
-function isAcademicContext(assignment, taskType, subject) {
+function isAcademicContext(assignment, taskType) {
   const normalizedTaskType = taskType.trim().toLowerCase();
   if (academicTaskTypes.has(normalizedTaskType)) return true;
 
-  if (academicContextPattern.test(`${assignment.title ?? ""} ${taskType} ${subject}`)) return true;
-
-  const normalizedSubject = subject.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return Boolean(normalizedSubject && !generalSubjectLabels.has(normalizedSubject));
+  return academicContextPattern.test(`${assignment.title ?? ""} ${taskType}`);
 }
 
-function getClosingLine(assignment, taskType, subject) {
-  if (isAcademicContext(assignment, taskType, subject)) {
+function getClosingLine(assignment, taskType) {
+  if (isAcademicContext(assignment, taskType)) {
     return "Stay on track—make sure to submit before the deadline!";
   }
   return generalClosingLines[Math.floor(Math.random() * generalClosingLines.length)];
@@ -100,7 +78,7 @@ function createReminderText(assignment, now = new Date()) {
   const taskType = cleanMessageField(assignment.task_type, "Assignment");
   const rawSubject = String(assignment.subject_title ?? "").trim();
   const subject = rawSubject ? cleanMessageField(rawSubject, "") : "";
-  const closingLine = getClosingLine(assignment, taskType, subject);
+  const closingLine = getClosingLine(assignment, taskType);
   return [
     "📌 *Event Reminder*",
     "━━━━━━━━━━━━━━━━━━",
