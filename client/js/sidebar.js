@@ -122,8 +122,7 @@ function pageNavigation() {
             navItem?.classList.toggle('dashboardIcon', isActive);
         });
 
-        const activeLink = links.find((link) => link.dataset.viewLink === viewName);
-        document.title = `${activeLink?.getAttribute('aria-label') || 'Dashboard'} | Assignment Notifier App`;
+        document.title = 'Noffy';
 
         // * Move focus to the activated view only for direct user navigation.
         if (moveFocus) activeView.focus({ preventScroll: true });
