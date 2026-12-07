@@ -54,6 +54,12 @@
   color: #6ee7b7;
 }
 
+:root[data-theme="dark"] .assignment-task-type-badge {
+  border-color: rgb(147 197 253 / 30%);
+  background: rgb(37 99 235 / 15%);
+  color: #93c5fd;
+}
+
 :root[data-theme="dark"] .assignment-countdown[data-countdown-state="urgent"],
 :root[data-theme="dark"] .assignment-countdown[data-countdown-state="overdue"],
 :root[data-theme="dark"] .assignment-countdown-preview[data-countdown-state="urgent"],

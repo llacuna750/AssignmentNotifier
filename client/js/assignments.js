@@ -1019,6 +1019,10 @@ if (
         taskTypeBadge.className = 'assignment-task-type-badge';
         taskTypeBadge.textContent = assignment.task_type?.trim() || 'Assignment';
 
+        const heading = document.createElement('div');
+        heading.className = 'assignment-card-heading';
+        heading.append(title, taskTypeBadge);
+
         const instructor = document.createElement('p');
         instructor.className = 'instructor';
         instructor.textContent = subject?.instructor || assignment.instructor || '';
@@ -1027,7 +1031,7 @@ if (
         dueDate.className = 'due-date';
         dueDate.textContent = formatDueDate(assignment.due_date);
 
-        copy.append(title, taskTypeBadge, instructor, dueDate);
+        copy.append(heading, instructor, dueDate);
         if (status !== 'completed') {
             copy.append(createCountdownElement(assignment.due_date));
         }
