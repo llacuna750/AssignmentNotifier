@@ -80,7 +80,7 @@ function createReminderText(assignment, now = new Date()) {
   const subject = rawSubject ? cleanMessageField(rawSubject, "") : "";
   const closingLine = getClosingLine(assignment, taskType);
   return [
-    "📌 *Event Reminder*",
+    isAcademicContext(assignment, taskType, subject) ? "📌 *Academic Reminder*" : "📌 *Upcoming Reminder*",
     "━━━━━━━━━━━━━━━━━━",
     `⏰ *Due Soon:* ${title}`,
     `🏷️ *Type:* ${taskType}`,
