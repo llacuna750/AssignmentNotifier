@@ -152,7 +152,7 @@ if (
 
     async function loadAssignments() {
         const result = await requestJson('/api/v1/assignments');
-        if (!Array.isArray(result)) throw new Error('Could not load your assignments.');
+        if (!Array.isArray(result)) throw new Error('Could not load your tasks.');
         return result;
     }
 
@@ -927,27 +927,27 @@ if (
     function showStartBlockedFeedback(assignment) {
         const reason = getAssignmentDeadlineState(assignment);
         showFeedback(reason === 'overdue'
-            ? 'This assignment is overdue and cannot be started.'
-            : 'A valid future due date is required before starting this assignment.');
+            ? 'This task is overdue and cannot be started.'
+            : 'A valid future due date is required before starting this task.');
     }
 
     function createAssignmentActions(assignment) {
         const status = normalizeStatus(assignment.status);
         const actions = [
-            createActionButton('./images/edit-icon.svg', 'Update assignment', 'edit'),
-            createActionButton('./images/delete-icon.svg', 'Delete assignment', 'delete'),
+            createActionButton('./images/edit-icon.svg', 'Update task', 'edit'),
+            createActionButton('./images/delete-icon.svg', 'Delete task', 'delete'),
         ];
 
         if (status === 'pending' && canStartAssignment(assignment)) {
             actions.push(createActionButton(
                 './images/play-icon.svg',
-                'Start assignment',
+                'Start task',
                 'start',
                 'assignment-start-button',
             ));
         } else if (status === 'in_progress') {
             actions.push(
-                createActionButton('./images/check-icon.svg', 'Complete assignment', 'complete', 'assignment-action-button--complete'),
+                createActionButton('./images/check-icon.svg', 'Complete task', 'complete', 'assignment-action-button--complete'),
                 createActionButton('./images/cancel-icon.svg', 'Pause activity and return to Pending', 'cancel', 'assignment-action-button--cancel'),
             );
         }
@@ -1001,7 +1001,7 @@ if (
         copy.className = 'assignment-card-copy';
         const title = document.createElement('h5');
         title.className = 'subject-title-assignment';
-        const assignmentTitle = assignment.title || 'Untitled assignment';
+        const assignmentTitle = assignment.title || 'Untitled task';
         const displayedTitle = subject?.title ? `${subject.title}: ${assignmentTitle}` : assignmentTitle;
         if (status === 'completed') {
             const detailsTrigger = document.createElement('button');
@@ -1109,7 +1109,7 @@ if (
     function createEmptyState() {
         const emptyState = document.createElement('p');
         emptyState.className = 'assignment-empty-state';
-        emptyState.textContent = 'No assignments yet. Add one to get started.';
+        emptyState.textContent = 'No tasks yet. Add one to get started.';
         return emptyState;
     }
 
@@ -1117,8 +1117,8 @@ if (
         const status = normalizeStatus(assignment.status);
         const displayStatus = getCalendarAssignmentStatus(assignment);
         const subject = getSubjectFor(assignment);
-        assignmentDetailsTitle.textContent = assignment.title || 'Assignment details';
-        assignmentDetailsStatus.textContent = `${displayStatus.label} assignment`;
+        assignmentDetailsTitle.textContent = assignment.title || 'Task details';
+        assignmentDetailsStatus.textContent = `${displayStatus.label} task`;
         assignmentDetailSubject.textContent = subject?.title || '—';
         assignmentDetailInstructor.textContent = subject?.instructor || assignment.instructor || '—';
         assignmentDetailDueDate.textContent = formatDueDate(assignment.due_date) || '—';
@@ -1129,11 +1129,11 @@ if (
             : status === 'in_progress' ? assignment.started_at : null;
         assignmentDetailStartedAt.textContent = startedAt
             ? formatStartedAt(startedAt) || `${String(startedAt).replace('T', ' ')} PHT`
-            : status === 'pending' ? 'Not started yet' : 'Not recorded for this assignment';
+            : status === 'pending' ? 'Not started yet' : 'Not recorded for this task';
         const completedAt = status === 'completed' ? assignment.completed_at : null;
         assignmentDetailCompletedAt.textContent = completedAt
             ? formatStartedAt(completedAt) || `${String(completedAt).replace('T', ' ')} PHT`
-            : status === 'completed' ? 'Not recorded for this assignment' : 'Not completed yet';
+            : status === 'completed' ? 'Not recorded for this task' : 'Not completed yet';
         assignmentDetailTimeSpent.textContent = formatActivityDuration(
             Math.max(0, status === 'in_progress'
                 ? getTotalActivitySeconds(assignment)
@@ -1182,7 +1182,7 @@ if (
             const title = card.querySelector('.subject-title-assignment');
             if (title) {
                 const subject = getSubjectFor(assignment);
-                const assignmentTitle = assignment.title || 'Untitled assignment';
+                const assignmentTitle = assignment.title || 'Untitled task';
                 const displayedTitle = subject?.title
                     ? `${subject.title}: ${assignmentTitle}`
                     : assignmentTitle;
@@ -1340,7 +1340,7 @@ if (
             const newStatus = normalizeStatus(updatedValues.status);
             if (newStatus === 'in_progress' && oldStatus !== 'in_progress') {
                 if (getAssignmentDeadlineState(updatedValues) !== 'upcoming') {
-                    throw new Error('This assignment is overdue and cannot be started or resumed. Update its due date first.');
+                    throw new Error('This task is overdue and cannot be started or resumed. Update its due date first.');
                 }
                 updatedValues.started_at = getLocalDateTimeString();
                 updatedValues.completed_session_started_at = null;
@@ -1383,7 +1383,7 @@ if (
             }),
         });
 
-        if (!result?.data) throw new Error('No updated assignment data was returned.');
+        if (!result?.data) throw new Error('No updated task data was returned.');
         return { ...updatedValues, ...result.data, subject };
     }
 
@@ -1444,7 +1444,7 @@ if (
                         }),
                     },
                 );
-                if (!result?.data) throw new Error('No updated assignment data was returned.');
+                if (!result?.data) throw new Error('No updated task data was returned.');
                 updated = { ...current, ...result.data, subject: getSubjectFor(current) };
             }
 
@@ -1452,9 +1452,9 @@ if (
             updateAssignmentStatusInCards(updated);
             await effectFinished;
             updateAssignmentActionsInCards(updated);
-            showToast(`Assignment marked as ${getStatusLabel(nextStatus)}.`, 'success');
+            showToast(`Task marked as ${getStatusLabel(nextStatus)}.`, 'success');
         } catch (error) {
-            showToast(error instanceof Error ? error.message : 'Could not update assignment status.', 'error');
+            showToast(error instanceof Error ? error.message : 'Could not update task status.', 'error');
         } finally {
             pendingAssignmentIds.delete(id);
         }
@@ -1465,7 +1465,7 @@ if (
         if (pendingAssignmentIds.has(id)) return;
 
         const deleted = await confirmDelete({
-            itemType: 'assignment',
+            itemType: 'task',
             itemName: assignment.title,
             onDelete: async () => {
                 pendingAssignmentIds.add(id);
@@ -1487,7 +1487,7 @@ if (
             },
         });
 
-        if (deleted) showToast('Assignment deleted successfully.', 'success');
+        if (deleted) showToast('Task deleted successfully.', 'success');
     }
 
     function addSubjectOption(subject) {
@@ -1515,8 +1515,8 @@ if (
         customTaskTypeInput.value = taskType === 'Other' ? assignment.task_type : '';
         updateCustomTaskTypeField();
         dialogStatus.textContent = '';
-        dialogTitle.textContent = assignment ? 'Update Assignment' : 'Create Assignment';
-        submitButton.textContent = assignment ? 'Save Changes' : 'Create Assignment';
+        dialogTitle.textContent = assignment ? 'Update Task' : 'Create Task';
+        submitButton.textContent = assignment ? 'Save Changes' : 'Create Task';
         instructorField.hidden = !assignment;
         statusField.hidden = !assignment;
         statusSelect.value = assignment ? normalizeStatus(assignment.status) : 'pending';
@@ -1544,7 +1544,7 @@ if (
                 statusSelect.value = normalizeStatus(assignment.status);
                 instructorInput.value = currentSubject?.instructor || assignment.instructor || '';
             } else if (subjects.length === 0) {
-                dialogStatus.textContent = 'Create a subject before adding an assignment.';
+                dialogStatus.textContent = 'Create a subject before adding a task.';
             }
         } catch (error) {
             if (assignment?.localOnly && assignment.subject) {
@@ -1580,7 +1580,7 @@ if (
             }),
         });
 
-        if (!result?.data) throw new Error('No assignment data was returned.');
+        if (!result?.data) throw new Error('No task data was returned.');
         return {
             ...result.data,
             title: result.data.title || values.title,
@@ -1642,7 +1642,7 @@ if (
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         dialogStatus.textContent = '';
-        titleInput.setCustomValidity(titleInput.value.trim() ? '' : 'Enter an assignment title.');
+        titleInput.setCustomValidity(titleInput.value.trim() ? '' : 'Enter a task title.');
         if (getSelectedTaskType() === 'Other') {
             customTaskTypeInput.setCustomValidity(
                 customTaskTypeInput.value.trim() ? '' : 'Specify the custom task type.',
@@ -1653,7 +1653,7 @@ if (
 
         const selectedSubject = getSelectedSubject();
         if (!selectedSubject) {
-            dialogStatus.textContent = 'Choose a subject for this assignment.';
+            dialogStatus.textContent = 'Choose a subject for this task.';
             subjectSelect.focus();
             return;
         }
@@ -1676,7 +1676,7 @@ if (
             if (editingAssignment) {
                 const updated = await saveAssignmentChanges(editingAssignment, values);
                 updateAssignmentInState(updated);
-                pendingAssignmentToastMessage = 'Assignment updated successfully.';
+                pendingAssignmentToastMessage = 'Task updated successfully.';
             } else {
                 const created = await createAssignment(values, selectedSubject);
                 assignments = [created, ...assignments];
@@ -1687,11 +1687,11 @@ if (
         } catch (error) {
             dialogStatus.textContent = error instanceof Error
                 ? error.message
-                : 'Could not save this assignment. Please try again.';
+                : 'Could not save this task. Please try again.';
         } finally {
             isSaving = false;
             submitButton.disabled = false;
-            submitButton.textContent = editingAssignment ? 'Save Changes' : 'Create Assignment';
+            submitButton.textContent = editingAssignment ? 'Save Changes' : 'Create Task';
         }
     });
 
@@ -1724,9 +1724,9 @@ if (
         editingAssignment = null;
         instructorField.hidden = true;
         statusField.hidden = true;
-        dialogTitle.textContent = 'Create Assignment';
+        dialogTitle.textContent = 'Create Task';
         submitButton.disabled = false;
-        submitButton.textContent = 'Create Assignment';
+        submitButton.textContent = 'Create Task';
         if (pendingAssignmentToastMessage) {
             showToast(pendingAssignmentToastMessage, 'success');
             pendingAssignmentToastMessage = '';

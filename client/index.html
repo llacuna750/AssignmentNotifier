@@ -26,7 +26,7 @@
                     </button>
                     <div class="hide-hamburger-menu">
                         <img src="./images/logo-titleApp.svg" alt="logoTitleApp">
-                        <h2>Assignment <br> Notifier</h2>
+                        <h2>Noffy</h2>
                     </div>
                 </div>
 
@@ -41,10 +41,10 @@
                             </div>
                         </a>
                         <a class="sidebar-link" href="#all-assignments" data-view-link="all-assignments"
-                            aria-label="All Assignments">
+                            aria-label="All Tasks">
                             <div class="AssignmentTask hvr-bounce-in">
                                 <img src="./images/AssignmentTask.svg" alt="" />
-                                <p class="hide-hamburger-menu">All Assignments</p>
+                                <p class="hide-hamburger-menu">All Tasks</p>
                             </div>
                         </a>
                         <a class="sidebar-link" href="#calendar" data-view-link="calendar" aria-label="Calendar">
@@ -137,7 +137,7 @@
                         <button class="add-assignment hvr-wobble-top" id="open-assignment-dialog" type="button"
                             aria-haspopup="dialog" aria-controls="assignment-dialog">
                             <img src="./images/whitePlus.svg" alt="" />
-                            <span>Add Assignment</span>
+                            <span>Add Task</span>
                         </button>
                     </div>
                 </div>
@@ -180,11 +180,11 @@
                 </div>
             </section>
 
-            <section class="dashboard-view" data-view="all-assignments" aria-label="All Assignments" tabindex="-1"
+            <section class="dashboard-view" data-view="all-assignments" aria-label="All Tasks" tabindex="-1"
                 hidden>
                 <div class="dashboard-header">
                     <div class="dashboard-text hvr-wobble-top">
-                        <h1>All Assignments</h1>
+                        <h1>All Tasks</h1>
                     </div>
                 </div>
 
@@ -206,7 +206,7 @@
                         <div class="calendar-toolbar">
                             <div class="calendar-month-heading">
                                 <h2 id="calendar-month-label" aria-live="polite"></h2>
-                                <p>Assignment due dates · Philippines Time</p>
+                                <p>Task due dates · Philippines Time</p>
                             </div>
                             <div class="calendar-controls" aria-label="Calendar navigation">
                                 <button class="calendar-nav-button" type="button" data-calendar-month-step="-1"
@@ -243,8 +243,8 @@
                 aria-labelledby="assignment-dialog-title">
                 <div class="subject-dialog-header">
                     <div>
-                        <h2 id="assignment-dialog-title">Create Assignment</h2>
-                        <p class="assignment-dialog-description">Add an assignment and choose its task type, due date, and subject.
+                        <h2 id="assignment-dialog-title">Create Task</h2>
+                        <p class="assignment-dialog-description">Add a task and choose its type, due date, and subject.
                         </p>
                     </div>
                     <button class="subject-dialog-close" type="button" data-close-assignment-dialog
@@ -254,7 +254,7 @@
                 <div class="subject-field">
                     <label for="assignment-title">Title</label>
                     <input id="assignment-title" name="title" type="text" maxlength="150"
-                        placeholder="Enter assignment title" autocomplete="off" required />
+                        placeholder="Enter task title" autocomplete="off" required />
                 </div>
 
                 <fieldset class="assignment-task-type subject-field">
@@ -358,7 +358,7 @@
 
                 <div class="subject-dialog-actions">
                     <button class="subject-cancel" type="button" data-close-assignment-dialog>Cancel</button>
-                    <button class="subject-save" id="create-assignment-submit" type="submit">Create Assignment</button>
+                    <button class="subject-save" id="create-assignment-submit" type="submit">Create Task</button>
                 </div>
             </form>
         </dialog>
@@ -368,11 +368,11 @@
             <div class="assignment-details-content">
                 <div class="subject-dialog-header">
                     <div>
-                        <p class="assignment-dialog-description" id="assignment-details-status">Assignment details</p>
+                        <p class="assignment-dialog-description" id="assignment-details-status">Task details</p>
                         <h2 id="assignment-details-title" data-assignment-details-title></h2>
                     </div>
                     <button class="subject-dialog-close" type="button" data-close-assignment-details
-                        aria-label="Close assignment details">&times;</button>
+                        aria-label="Close task details">&times;</button>
                 </div>
 
                 <dl class="assignment-details-list">
@@ -414,7 +414,7 @@
                 <div class="subject-dialog-header">
                     <div>
                         <p class="assignment-dialog-description">Messenger account</p>
-                        <h2 id="messenger-dialog-title">Assignment reminders</h2>
+                        <h2 id="messenger-dialog-title">Messenger reminders</h2>
                     </div>
                     <button class="subject-dialog-close" type="button" data-close-messenger-dialog
                         aria-label="Close Messenger settings">&times;</button>
@@ -513,7 +513,7 @@
                         <li>Enter your Page details and credentials, then click <strong>Save settings</strong>.</li>
                           <li>Click <strong>Test connection</strong>. In Meta Webhooks, use the callback URL and Verify Token above, enable the app’s <strong>messages</strong> field, and subscribe the Page to <strong>messages</strong>.</li>
                         <li>Click <strong>Generate link code</strong>, open your Page in Messenger, and send the code to the Page.</li>
-                        <li>Click <strong>Check connection</strong> to confirm <strong>Connected</strong>, then enable assignment reminders. Messenger only allows reminders within 24 hours of your last message to the Page, so message it again to reopen the window.</li>
+                        <li>Click <strong>Check connection</strong> to confirm <strong>Connected</strong>, then enable Messenger reminders. Messenger only allows reminders within 24 hours of your last message to the Page, so message it again to reopen the window.</li>
                     </ol>
                     <p class="messenger-guide-prompt">
                         Need the full walkthrough?
@@ -535,7 +535,7 @@
 
                 <label class="messenger-reminder-consent" for="messenger-reminders-enabled">
                     <input id="messenger-reminders-enabled" type="checkbox" disabled />
-                    <span>Enable assignment reminders in Messenger</span>
+                    <span>Enable task reminders in Messenger</span>
                 </label>
 
                 <div class="subject-dialog-actions messenger-dialog-actions">

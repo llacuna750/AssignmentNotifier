@@ -140,7 +140,7 @@ if (
     function showLinkStatus(status) {
         const messages = {
             linked: ['Messenger is linked to this account. You can enable reminders now.', false],
-            already_linked: ['This Messenger account is already linked to another AssignmentNotifier account. Disconnect it from that account first, or use a different Messenger account.', true],
+            already_linked: ['This Messenger account is already linked to another Noffy account. Disconnect it from that account first, or use a different Messenger account.', true],
             invalid_code: ['The code received did not match an active link code. Generate a new code and send it by itself to this Page.', true],
             expired: ['The link code expired. Generate a new code and send it to this Page.', true],
             pending: ['No link response has arrived yet. Send the displayed code by itself to this Page, then check again. If you no longer have the code, generate another one. Codes expire after 10 minutes.', false],
@@ -303,7 +303,7 @@ if (
     });
 
     unlinkButton.addEventListener('click', async () => {
-        if (!window.confirm('Disconnect Messenger and turn off assignment reminders?')) return;
+        if (!window.confirm('Disconnect Messenger and turn off task reminders?')) return;
 
         unlinkButton.disabled = true;
         showFeedback('Disconnecting Messenger…');

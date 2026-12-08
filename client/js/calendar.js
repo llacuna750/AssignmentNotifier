@@ -116,14 +116,14 @@ export function createCalendarView({
         const selectedDayItems = grouped.get(selectedDate) || [];
         const date = makeUtcDateFromKey(selectedDate);
         selectedDateLabel.textContent = date ? fullDateFormatter.format(date) : selectedDate;
-        daySummary.textContent = `${selectedDayItems.length} assignment${selectedDayItems.length === 1 ? '' : 's'} due`;
+        daySummary.textContent = `${selectedDayItems.length} task${selectedDayItems.length === 1 ? '' : 's'} due`;
         dayList.replaceChildren();
 
         if (!selectedDayItems.length) {
             const emptyItem = document.createElement('li');
             const emptyText = document.createElement('p');
             emptyText.className = 'calendar-empty-day';
-            emptyText.textContent = 'No assignments due on this day.';
+            emptyText.textContent = 'No tasks due on this day.';
             emptyItem.append(emptyText);
             dayList.append(emptyItem);
             return;
@@ -134,7 +134,7 @@ export function createCalendarView({
             const subject = getSubjectFor(assignment);
             const status = getAssignmentStatus(assignment, now);
             const subjectTitle = subject?.title ? `${subject.title}: ` : '';
-            const assignmentTitle = assignment.title || 'Untitled assignment';
+            const assignmentTitle = assignment.title || 'Untitled task';
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'calendar-assignment';
@@ -185,8 +185,8 @@ export function createCalendarView({
             button.setAttribute('aria-pressed', String(dateKey === selectedDate));
             const assignmentCount = dayItems.length;
             const countLabel = assignmentCount === 1
-                ? '1 assignment due'
-                : `${assignmentCount} assignments due`;
+                ? '1 task due'
+                : `${assignmentCount} tasks due`;
             const date = makeUtcDateFromKey(dateKey);
             button.setAttribute(
                 'aria-label',
@@ -231,7 +231,7 @@ export function createCalendarView({
 
             const subject = getSubjectFor(assignment);
             const subjectTitle = subject?.title ? `${subject.title}: ` : '';
-            const assignmentTitle = assignment.title || 'Untitled assignment';
+            const assignmentTitle = assignment.title || 'Untitled task';
             button.setAttribute(
                 'aria-label',
                 `${subjectTitle}${assignmentTitle}. Due ${dueTimeFormatter.format(due.instant)} PHT. ${status.label}. View details.`,
