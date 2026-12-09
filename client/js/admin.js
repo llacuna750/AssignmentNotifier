@@ -109,7 +109,35 @@ function formatDetails(details) {
   return JSON.stringify(details ?? {}, null, 2);
 }
 
+// Feature 5: red warning banner when intrusion alerts exist in the audit log.
+const alertBanner = document.createElement("div");
+alertBanner.setAttribute("role", "alert");
+alertBanner.hidden = true;
+Object.assign(alertBanner.style, {
+  margin: "0 0 1rem",
+  padding: "1rem 1.2rem",
+  borderRadius: "0.8rem",
+  background: "#a32323",
+  color: "#ffffff",
+  fontWeight: "700",
+});
+status.after(alertBanner);
+
+function renderIntrusionBanner(events) {
+  const alerts = events.filter((event) => event.action === "security.intrusion_alert");
+  if (!alerts.length) {
+    alertBanner.hidden = true;
+    return;
+  }
+  const latest = alerts[0];
+  alertBanner.textContent =
+    `⚠ Intrusion alert: ${alerts.length} suspicious activity alert(s) detected. ` +
+    `Latest: ${latest.created_at} from IP ${latest.ip_address || "unknown"} (repeated failed sign-ins).`;
+  alertBanner.hidden = false;
+}
+
 function renderAuditEvents(events) {
+  renderIntrusionBanner(events);
   auditBody.replaceChildren();
   if (!events.length) {
     const row = document.createElement("tr");
@@ -128,6 +156,10 @@ function renderAuditEvents(events) {
     const details = addCell(row, formatDetails(event.details_json));
     details.className = "audit-details";
     addCell(row, event.ip_address);
+    if (event.action === "security.intrusion_alert") {
+      row.style.outline = "2px solid #e04545";
+      row.style.fontWeight = "700";
+    }
     auditBody.append(row);
   }
 }
@@ -151,6 +183,71 @@ async function loadAdminData() {
     refreshButton.disabled = false;
   }
 }
+
+// Feature 7: Backup and Restore panel (Admin only).
+const backupPanel = document.createElement("section");
+backupPanel.className = "admin-panel";
+const backupHeading = document.createElement("h2");
+backupHeading.textContent = "Backup and restore";
+const backupHelp = document.createElement("p");
+backupHelp.textContent =
+  "Download a copy of the database, or restore one from a backup file. Restoring replaces all current data.";
+const backupMessage = document.createElement("p");
+backupMessage.setAttribute("role", "status");
+const downloadButton = document.createElement("button");
+downloadButton.type = "button";
+downloadButton.className = "refresh-button";
+downloadButton.textContent = "Download backup";
+const restoreInput = document.createElement("input");
+restoreInput.type = "file";
+restoreInput.accept = "application/json,.json";
+restoreInput.hidden = true;
+const restoreButton = document.createElement("button");
+restoreButton.type = "button";
+restoreButton.className = "refresh-button";
+restoreButton.textContent = "Restore from file";
+restoreButton.style.marginInlineStart = "0.75rem";
+backupPanel.append(backupHeading, backupHelp, downloadButton, restoreButton, restoreInput, backupMessage);
+document.querySelector("main").append(backupPanel);
+
+downloadButton.addEventListener("click", async () => {
+  backupMessage.textContent = "Preparing backup…";
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/v1/admin/backup`, { credentials: "include" });
+    if (!response.ok) throw new Error("The backup could not be created.");
+    const blob = await response.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `assignment-notifier-backup-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    backupMessage.textContent = "Backup downloaded.";
+    void loadAdminData();
+  } catch (error) {
+    backupMessage.textContent = error.message;
+  }
+});
+
+restoreButton.addEventListener("click", () => restoreInput.click());
+
+restoreInput.addEventListener("change", async () => {
+  const file = restoreInput.files[0];
+  restoreInput.value = "";
+  if (!file) return;
+  if (!window.confirm(`Restore "${file.name}"? This replaces ALL current data.`)) return;
+  backupMessage.textContent = "Restoring…";
+  try {
+    const backup = JSON.parse(await file.text());
+    await apiRequest("/api/v1/admin/backup/restore", {
+      method: "POST",
+      body: JSON.stringify(backup),
+    });
+    backupMessage.textContent = "Backup restored successfully.";
+    void loadAdminData();
+  } catch (error) {
+    backupMessage.textContent = error instanceof SyntaxError ? "That file is not valid JSON." : error.message;
+  }
+});
 
 refreshButton.addEventListener("click", () => void loadAdminData());
 void loadAdminData();
