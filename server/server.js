@@ -19,6 +19,8 @@ import messengerWebhookRouter from "./modules/messenger/messenger.webhook.routes
 import { startMessengerReminderWorker } from "./modules/messenger/messenger.reminder.worker.js";
 import { requireAdmin } from "./middleware/auth.middleware.js";
 import auditRouter from "./modules/audit/audit.routes.js";
+import backupRouter from "./modules/backup/backup.routes.js";
+import inputGuard from "./middleware/inputGuard.middleware.js";
 
 const app = express();
 
@@ -102,6 +104,7 @@ app.use(express.urlencoded({ extended: false }));
 // Middleware to log incoming requests
 app.use(logRequest);
 app.use(arcjetMiddleware);
+app.use(inputGuard);
 
 // Use the imported routers for specific routes
 app.use("/products", productsRouter);
@@ -115,6 +118,7 @@ app.use("/api/v1/auth/", authRouter);
 // Path: /api/v1/user  (GET)
 app.use("/api/v1/users/", userRouter);
 app.use("/api/v1/admin/audit", auditRouter);
+app.use("/api/v1/admin/backup", backupRouter);
 app.use("/api/v1/messenger/", messengerRouter);
 
 app.use("/api/v1/subjects/", subjectRouter);

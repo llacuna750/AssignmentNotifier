@@ -37,4 +37,16 @@ async function findRecent(limit = 100) {
   return rows;
 }
 
-export { create, findRecent };
+async function countRecentByAction({ action, ipAddress, minutes }) {
+  const [rows] = await pool.execute(
+    `SELECT COUNT(*) AS total
+       FROM audit_logs
+      WHERE action = ?
+        AND ip_address = ?
+        AND created_at >= (NOW() - INTERVAL ? MINUTE)`,
+    [action, ipAddress, Number(minutes)],
+  );
+  return Number(rows[0].total);
+}
+
+export { create, findRecent, countRecentByAction };
