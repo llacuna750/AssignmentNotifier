@@ -289,7 +289,8 @@
                 <div class="subject-field">
                     <label for="assignment-due-date">Due date</label>
                     <input id="assignment-due-date" name="due_date" type="datetime-local" step="1" autocomplete="off"
-                        aria-describedby="assignment-due-date-help assignment-countdown-preview" required />
+                        aria-describedby="assignment-due-date-help assignment-countdown-preview assignment-reminder-warning"
+                        required />
                     <span class="assignment-date-help" id="assignment-due-date-help">
                         Due dates use Philippines Time (PHT, Asia/Manila). Choose a time down to the second.
                     </span>
@@ -304,7 +305,8 @@
                 <fieldset class="assignment-reminder-field subject-field">
                     <legend>Reminder setup</legend>
                     <span class="assignment-date-help" id="assignment-reminder-help">
-                        Reminder times use Philippines Time (PHT). You can combine presets and custom times.
+                        Reminder times use Philippines Time (PHT). Selecting 1–3 reminders spaces them from now to the due date;
+                        auto-filled times stay editable, and presets can still be combined with custom times.
                     </span>
                     <fieldset class="assignment-reminder-count">
                         <legend>How many reminders?</legend>

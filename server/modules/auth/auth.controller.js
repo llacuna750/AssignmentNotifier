@@ -1,6 +1,40 @@
 import AuthService from "./auth.service.js";
 import jwt from "jsonwebtoken";
 import { recordAuditEvent } from "../audit/audit.service.js";
+import { countRecentByAction } from "../audit/audit.repository.js";
+
+// Intrusion alert rule: 3 failed sign-ins from one IP within 5 minutes.
+const intrusionFailureThreshold = 3;
+const intrusionWindowMinutes = 5;
+
+async function raiseIntrusionAlertIfNeeded(ipAddress) {
+  if (!ipAddress) return;
+  const failures = await countRecentByAction({
+    action: "auth.login_failed",
+    ipAddress,
+    minutes: intrusionWindowMinutes,
+  });
+  if (failures < intrusionFailureThreshold) return;
+
+  // Avoid flooding the audit log: one alert per IP per window.
+  const alreadyAlerted = await countRecentByAction({
+    action: "security.intrusion_alert",
+    ipAddress,
+    minutes: intrusionWindowMinutes,
+  });
+  if (alreadyAlerted > 0) return;
+
+  await recordAuditEvent({
+    action: "security.intrusion_alert",
+    targetType: "security",
+    details: {
+      rule: "repeated_failed_login",
+      failedAttempts: failures,
+      windowMinutes: intrusionWindowMinutes,
+    },
+    ipAddress,
+  });
+}
 
 const authCookieName = "accessToken";
 
@@ -82,6 +116,11 @@ const signIn = async (req, res, next) => {
         details: { reason: error.auditReason },
         ipAddress: req.ip,
       });
+      try {
+        await raiseIntrusionAlertIfNeeded(req.ip);
+      } catch (alertError) {
+        console.error("Intrusion check failed:", alertError?.code || "unexpected");
+      }
     }
     if (error.retryAfterSeconds) {
       res.set("Retry-After", String(error.retryAfterSeconds));

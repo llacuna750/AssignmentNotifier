@@ -55,7 +55,7 @@ function decryptMessengerSecret(encryptedValue, context) {
       getEncryptionKey(),
       Buffer.from(encodedIv, "base64url"),
     );
-    decipher.setAAD(Buffer.from(context, "utf8"));
+    decipher.setAAD(Buffer.from(context, "utf8")); 
     decipher.setAuthTag(Buffer.from(encodedTag, "base64url"));
     return Buffer.concat([
       decipher.update(Buffer.from(encodedCiphertext, "base64url")),
